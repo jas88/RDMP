@@ -39,6 +39,57 @@ internal class QueryCachingCrossServerTests : TestsRequiringA
         All.DatabaseTypes.Select(static t => new object[] { t, typeof(QueryCachingPatcher) })
             .Append(new object[] { DatabaseType.MicrosoftSQLServer, typeof(DataQualityEnginePatcher) });
 
+    /// <summary>
+    /// Cases for tests which hold their data on one DBMS and their cache on a different one: every configured DBMS
+    /// paired with every other configured DBMS.
+    /// </summary>
+    private static IEnumerable<TestCaseData> CacheOnDifferentServerCases =>
+        All.DatabaseTypes.SelectMany(static dbType =>
+            CacheHostCases(All.DatabaseTypes.Where(t => t != dbType), dbType));
+
+    /// <summary>
+    /// <see cref="CacheOnDifferentServerCases"/> for tests whose cache must run set operations: MySql is never the
+    /// cache, because it can't do EXCEPT or UNION etc.
+    /// </summary>
+    private static IEnumerable<TestCaseData> SetOperationCacheOnDifferentServerCases =>
+        All.DatabaseTypes.SelectMany(static dbType =>
+            CacheHostCases(All.DatabaseTypes.Where(t => t != dbType && t != DatabaseType.MySql), dbType));
+
+    /// <summary>
+    /// Cases for <see cref="Join_PatientIndexTable_ThreeServers"/>: every configured DBMS other than the two which
+    /// hold its data.
+    /// </summary>
+    private static IEnumerable<TestCaseData> ThirdServerCacheCases =>
+        CacheHostCases(All.DatabaseTypes.Where(static t =>
+            t is not (DatabaseType.MySql or DatabaseType.MicrosoftSQLServer)));
+
+    /// <summary>
+    /// Returns one case per DBMS in <paramref name="cacheTypes"/>, each made of <paramref name="dataTypes"/> followed
+    /// by that DBMS. When there are none (too few DBMS are configured in TestDatabases.txt) it returns a single case
+    /// with null in place of the cache DBMS, which the test reports as Inconclusive: a test with no cases at all
+    /// would not show that anything had been left out.
+    /// </summary>
+    private static IEnumerable<TestCaseData> CacheHostCases(IEnumerable<DatabaseType> cacheTypes,
+        params DatabaseType[] dataTypes)
+    {
+        var leading = dataTypes.Cast<object>().ToArray();
+        var cases = cacheTypes.Select(cacheType => new TestCaseData([.. leading, cacheType])).ToArray();
+
+        return cases.Length > 0 ? cases : [new TestCaseData([.. leading, null])];
+    }
+
+    /// <summary>
+    /// Returns the DBMS which is to host the cache, or reports the test as Inconclusive when the case is the one
+    /// <see cref="CacheHostCases"/> generates for having no such DBMS configured.
+    /// </summary>
+    private static DatabaseType RequireCacheType(DatabaseType? cacheType, string requirement)
+    {
+        if (cacheType is null)
+            Assert.Inconclusive(requirement);
+
+        return cacheType.GetValueOrDefault();
+    }
+
     [TestCaseSource(nameof(CreateQueryCacheCases))]
     public void Create_QueryCache(DatabaseType dbType, Type patcherType)
     {
@@ -391,8 +442,9 @@ internal class QueryCachingCrossServerTests : TestsRequiringA
     /// <para>In this case the cache is on another server so we cannot use the cached result for a join and should not try</para>
     /// </summary>
     /// <param name="dbType"></param>
-    [TestCaseSource(typeof(All), nameof(All.DatabaseTypes))]
-    public void Join_PatientIndexTable_DoNotUseCacheOnDifferentServer(DatabaseType dbType)
+    /// <param name="cacheType">The DBMS hosting the cache, always a different one from <paramref name="dbType"/></param>
+    [TestCaseSource(nameof(CacheOnDifferentServerCases))]
+    public void Join_PatientIndexTable_DoNotUseCacheOnDifferentServer(DatabaseType dbType, DatabaseType? cacheType)
     {
         /*
          *           Server1                    Server 2
@@ -405,12 +457,14 @@ internal class QueryCachingCrossServerTests : TestsRequiringA
          *
          */
 
+        //the cache is on another server type (doesn't matter what type just as long as its different).
+        var cacheDbType = RequireCacheType(cacheType,
+            $"Requires a second configured DBMS other than {dbType} to host the cache");
+
         //get the data database
         var db = GetCleanedServer(dbType);
 
-        //create the cache on the other server type (doesn't matter what type just as long as its different).
-        var dbCache =
-            GetCleanedServer(Enum.GetValues(typeof(DatabaseType)).Cast<DatabaseType>().First(t => t != dbType));
+        var dbCache = GetCleanedServer(cacheDbType);
 
         var cache = CreateCache(dbCache);
 
@@ -502,8 +556,9 @@ internal class QueryCachingCrossServerTests : TestsRequiringA
     /// </para>
     ///
     /// </summary>
-    [Test]
-    public void Join_PatientIndexTable_ThreeServers()
+    /// <param name="cacheType">The DBMS of server 3, which hosts the cache</param>
+    [TestCaseSource(nameof(ThirdServerCacheCases))]
+    public void Join_PatientIndexTable_ThreeServers(DatabaseType? cacheType)
     {
         /*
          *           Server1                    Server 2                                Server 3
@@ -517,14 +572,12 @@ internal class QueryCachingCrossServerTests : TestsRequiringA
          */
 
         // the cache can be any configured DBMS other than the two holding the data
-        var cacheTypes = All.DatabaseTypes
-            .Where(static t => t is not (DatabaseType.MySql or DatabaseType.MicrosoftSQLServer)).ToArray();
-        if (cacheTypes.Length == 0)
-            Assert.Inconclusive("Requires a third configured DBMS (Oracle or PostgreSql) to host the cache");
+        var cacheDbType = RequireCacheType(cacheType,
+            "Requires a third configured DBMS (Oracle or PostgreSql) to host the cache");
 
         var server1 = GetCleanedServer(DatabaseType.MySql);
         var server2 = GetCleanedServer(DatabaseType.MicrosoftSQLServer);
-        var server3 = GetCleanedServer(cacheTypes[0]);
+        var server3 = GetCleanedServer(cacheDbType);
 
         var cache = CreateCache(server3);
 
@@ -559,8 +612,8 @@ internal class QueryCachingCrossServerTests : TestsRequiringA
         });
     }
 
-    [TestCaseSource(typeof(All), nameof(All.DatabaseTypes))]
-    public void Join_PatientIndexTable_ThenShipToCacheForSets(DatabaseType dbType)
+    [TestCaseSource(nameof(SetOperationCacheOnDifferentServerCases))]
+    public void Join_PatientIndexTable_ThenShipToCacheForSets(DatabaseType dbType, DatabaseType? cacheType)
     {
         /*
          *           Server1                    Server 2
@@ -577,15 +630,14 @@ internal class QueryCachingCrossServerTests : TestsRequiringA
          *                                          ↓ result = 0 records
          */
 
+        //the cache is on another configured server type (not MySql, which can't do EXCEPT or UNION etc)
+        var cacheDbType = RequireCacheType(cacheType,
+            $"Requires a second configured DBMS other than {dbType} and MySql to host the cache");
+
         //get the data database
         var db = GetCleanedServer(dbType);
 
-        //create the cache on another configured server type (not MySql, which can't do EXCEPT or UNION etc)
-        var cacheTypes = All.DatabaseTypes.Where(t => t != dbType && t != DatabaseType.MySql).ToArray();
-        if (cacheTypes.Length == 0)
-            Assert.Inconclusive($"Requires a second configured DBMS other than {dbType} and MySql to host the cache");
-
-        var dbCache = GetCleanedServer(cacheTypes[0]);
+        var dbCache = GetCleanedServer(cacheDbType);
 
         var cache = CreateCache(dbCache);
 
