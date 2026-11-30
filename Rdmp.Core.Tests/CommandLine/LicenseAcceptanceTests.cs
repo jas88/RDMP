@@ -11,6 +11,7 @@ using NUnit.Framework;
 using Rdmp.Core.CommandLine;
 using Rdmp.Core.ReusableLibraryCode.Licenses;
 using Decision = Rdmp.Core.CommandLine.LicenseAcceptance.Decision;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.CommandLine;
 
@@ -30,9 +31,7 @@ public class LicenseAcceptanceTests
     [SetUp]
     public void SetUp()
     {
-        _licenseFolder = Path.Join(TestContext.CurrentContext.WorkDirectory,
-            $"{nameof(LicenseAcceptanceTests)}_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_licenseFolder);
+        _licenseFolder = IsolatedTestDirectoryAttribute.ForCurrentTest().FullName;
         File.WriteAllText(Path.Join(_licenseFolder, License.RdmpLicense), "rdmp license");
         File.WriteAllText(Path.Join(_licenseFolder, License.ThirdPartyLicenses), "third party licenses");
 
@@ -42,11 +41,7 @@ public class LicenseAcceptanceTests
     }
 
     [TearDown]
-    public void TearDown()
-    {
-        _output.Dispose();
-        Directory.Delete(_licenseFolder, true);
-    }
+    public void TearDown() => _output.Dispose();
 
     private LicenseAcceptance Create(TextReader input, bool inputRedirected, Action<string> save = null) =>
         new(CurrentHash, () => _storedHash, save ?? (hash =>

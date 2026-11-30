@@ -9,6 +9,7 @@ using System.IO;
 using SynthEHR;
 using SynthEHR.Datasets;
 using NUnit.Framework;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.Curation.Unit.ExerciseData;
 
@@ -25,7 +26,7 @@ public class TestBiochemistryCreation
         var people = new PersonCollection();
         people.GeneratePeople(100, r);
 
-        var f = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, "DeleteMeTestBiochemistry.csv"));
+        var f = new FileInfo(Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "DeleteMeTestBiochemistry.csv"));
 
         var finished = false;
         var finishedWithRecords = -1;
@@ -49,6 +50,5 @@ public class TestBiochemistryCreation
         });
 
         Console.WriteLine($"Created file: {f.FullName}");
-        f.Delete();
     }
 }

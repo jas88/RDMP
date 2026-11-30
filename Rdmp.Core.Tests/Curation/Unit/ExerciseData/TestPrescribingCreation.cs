@@ -10,6 +10,7 @@ using System.Linq;
 using SynthEHR;
 using SynthEHR.Datasets;
 using NUnit.Framework;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.Curation.Unit.ExerciseData;
 
@@ -27,7 +28,7 @@ public class TestPrescribingCreation
         var people = new PersonCollection();
         people.GeneratePeople(100, r);
 
-        var f = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, "DeleteMeTestPrescribing.csv"));
+        var f = new FileInfo(Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "DeleteMeTestPrescribing.csv"));
 
         var finished = false;
         var finishedWithRecords = -1;
@@ -49,6 +50,5 @@ public class TestPrescribingCreation
 
             Assert.That(File.ReadLines(f.FullName).Count(), Is.GreaterThanOrEqualTo(numberOfRecords)); //can be newlines in middle of file
         });
-        f.Delete();
     }
 }

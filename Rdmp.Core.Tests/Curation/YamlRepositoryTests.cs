@@ -340,7 +340,7 @@ internal class YamlRepositoryTests
         });
     }
 
-    private static string GetUniqueDirectoryName() => Path.Combine(TestContext.CurrentContext.WorkDirectory,
+    private static string GetUniqueDirectoryName() => Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName,
         Guid.NewGuid().ToString().Replace("-", ""));
 
     private static DirectoryInfo GetUniqueDirectory() => new(GetUniqueDirectoryName());

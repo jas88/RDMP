@@ -78,7 +78,7 @@ internal class ExtractionSubdirectoryPatternTests : UnitTests
         var sds = WhenIHaveA<SelectedDataSets>();
 
 
-        sds.ExtractionConfiguration.Project.ExtractionDirectory = TestContext.CurrentContext.WorkDirectory;
+        sds.ExtractionConfiguration.Project.ExtractionDirectory = IsolatedDirectory.FullName;
         sds.ExtractionConfiguration.Name = "AAA";
         sds.ExtractableDataSet.Catalogue.Name = "BBB";
         sds.ExtractableDataSet.Catalogue.Acronym = "C";

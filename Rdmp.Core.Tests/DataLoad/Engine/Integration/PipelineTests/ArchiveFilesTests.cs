@@ -25,11 +25,8 @@ public class ArchiveFilesTests : UnitTests
     [Test]
     public void TestAllFilesAreArchived()
     {
-        var directoryHelper = new TestDirectoryHelper(GetType());
-        directoryHelper.SetUp();
-
-        var forArchiving = directoryHelper.Directory.CreateSubdirectory("forArchiving");
-        var forLoading = directoryHelper.Directory.CreateSubdirectory("forLoading");
+        var forArchiving = IsolatedDirectory.CreateSubdirectory("forArchiving");
+        var forLoading = IsolatedDirectory.CreateSubdirectory("forLoading");
         File.WriteAllText(Path.Combine(forLoading.FullName, "test.txt"), "test data");
         var subDir = forLoading.CreateSubdirectory("subdir");
         File.WriteAllText(Path.Combine(subDir.FullName, "subdir.txt"), "test data in subdir");
@@ -51,37 +48,27 @@ public class ArchiveFilesTests : UnitTests
         job.DataLoadInfo.Returns(dataLoadInfo);
         job.LoadDirectory.Returns(LoadDirectory);
 
-        try
-        {
-            archiveComponent.Run(job, new GracefulCancellationToken());
+        archiveComponent.Run(job, new GracefulCancellationToken());
 
-            // first we expect a file in forArchiving called 1.zip
-            var zipFilename = Path.Combine(forArchiving.FullName, "1.zip");
-            Assert.That(File.Exists(zipFilename));
+        // first we expect a file in forArchiving called 1.zip
+        var zipFilename = Path.Combine(forArchiving.FullName, "1.zip");
+        Assert.That(File.Exists(zipFilename));
 
-            // there should be two entries
-            using var archive = ZipFile.Open(zipFilename, ZipArchiveMode.Read);
-            Assert.That(archive.Entries, Has.Count.EqualTo(2),
-                "There should be two entries in this archive: one from the root and one from the subdirectory");
-            Assert.Multiple(() =>
-            {
-                Assert.That(archive.Entries.Any(static entry => entry.FullName.Equals(@"subdir/subdir.txt")));
-                Assert.That(archive.Entries.Any(static entry => entry.FullName.Equals(@"test.txt")));
-            });
-        }
-        finally
+        // there should be two entries
+        using var archive = ZipFile.Open(zipFilename, ZipArchiveMode.Read);
+        Assert.That(archive.Entries, Has.Count.EqualTo(2),
+            "There should be two entries in this archive: one from the root and one from the subdirectory");
+        Assert.Multiple(() =>
         {
-            directoryHelper.TearDown();
-        }
+            Assert.That(archive.Entries.Any(static entry => entry.FullName.Equals(@"subdir/subdir.txt")));
+            Assert.That(archive.Entries.Any(static entry => entry.FullName.Equals(@"test.txt")));
+        });
     }
 
     [Test]
     public void CreateArchiveWithNoFiles_ShouldThrow()
     {
-        var directoryHelper = new TestDirectoryHelper(GetType());
-        directoryHelper.SetUp();
-
-        var testDir = directoryHelper.Directory.CreateSubdirectory("CreateArchiveWithNoFiles_ShouldThrow");
+        var testDir = IsolatedDirectory.CreateSubdirectory("CreateArchiveWithNoFiles_ShouldThrow");
 
         var archiveFiles = new ArchiveFiles(new HICLoadConfigurationFlags());
         var loadDirectory = LoadDirectory.CreateDirectoryStructure(testDir, "dataset");
@@ -90,19 +77,12 @@ public class ArchiveFilesTests : UnitTests
         job.DataLoadInfo.Returns(Substitute.For<IDataLoadInfo>());
         job.LoadDirectory.Returns(loadDirectory);
 
-        try
-        {
-            archiveFiles.Run(job, new GracefulCancellationToken());
+        archiveFiles.Run(job, new GracefulCancellationToken());
 
-            foreach (var fileInfo in loadDirectory.ForArchiving.GetFiles("*.zip"))
-                Console.WriteLine($"About to throw SetUp because of zip file:{fileInfo.FullName}");
+        foreach (var fileInfo in loadDirectory.ForArchiving.GetFiles("*.zip"))
+            Console.WriteLine($"About to throw SetUp because of zip file:{fileInfo.FullName}");
 
-            Assert.That(loadDirectory.ForArchiving.GetFiles("*.zip").Any(), Is.False,
-                "There should not be any zip files in the archive directory!");
-        }
-        finally
-        {
-            directoryHelper.TearDown();
-        }
+        Assert.That(loadDirectory.ForArchiving.GetFiles("*.zip").Any(), Is.False,
+            "There should not be any zip files in the archive directory!");
     }
 }

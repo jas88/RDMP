@@ -5,7 +5,6 @@
 // You should have received a copy of the GNU General Public License along with RDMP. If not, see <https://www.gnu.org/licenses/>.
 
 using System;
-using System.IO;
 using FAnsi.Discovery;
 using NSubstitute;
 using NUnit.Framework;
@@ -14,6 +13,7 @@ using Rdmp.Core.DataFlowPipeline;
 using Rdmp.Core.DataLoad;
 using Rdmp.Core.DataLoad.Engine.DataProvider.FromCache;
 using Rdmp.Core.DataLoad.Engine.Job;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataLoad.Engine.Unit;
 
@@ -41,22 +41,14 @@ public class CachedFileRetrieverWorkloadTests
     public void ExtractJobs_BeforeTheWorkloadIsKnown_Throws()
     {
         // ForLoading is empty, so there are no files in it to compare with the workload
-        var forLoading = Directory.CreateDirectory(Path.Join(TestContext.CurrentContext.WorkDirectory,
-            nameof(CachedFileRetrieverWorkloadTests), Path.GetRandomFileName()));
+        var forLoading = IsolatedTestDirectoryAttribute.ForCurrentTest();
 
-        try
-        {
-            var job = Substitute.For<IDataLoadJob>();
-            job.LoadDirectory.ForLoading.Returns(forLoading);
+        var job = Substitute.For<IDataLoadJob>();
+        job.LoadDirectory.ForLoading.Returns(forLoading);
 
-            var ex = Assert.Throws<InvalidOperationException>(() =>
-                new RetrieverThatSkipsTheWorkload().Fetch(job, new GracefulCancellationToken()));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            new RetrieverThatSkipsTheWorkload().Fetch(job, new GracefulCancellationToken()));
 
-            Assert.That(ex?.Message, Does.StartWith("The workload has not been initialised"));
-        }
-        finally
-        {
-            forLoading.Delete(true);
-        }
+        Assert.That(ex?.Message, Does.StartWith("The workload has not been initialised"));
     }
 }

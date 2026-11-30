@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using NSubstitute;
@@ -55,8 +54,7 @@ public class CustomDateCachingTests : UnitTests
         var lmd = Substitute.For<ILoadMetadata>();
 
         var projDir =
-            LoadDirectory.CreateDirectoryStructure(new DirectoryInfo(TestContext.CurrentContext.TestDirectory), "delme",
-                true, lmd);
+            LoadDirectory.CreateDirectoryStructure(IsolatedDirectory, "delme", true, lmd);
 
         var loadProgress = Substitute.For<ILoadProgress>();
         loadProgress.OriginDate.Returns(new DateTime(2001, 01, 01));
@@ -96,8 +94,6 @@ public class CustomDateCachingTests : UnitTests
             Assert.That(dateNotifications, Does.Contain(endDate.ToString("g")));
             Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
         });
-
-        projDir.RootPath.Delete(true);
     }
 }
 

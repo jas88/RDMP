@@ -16,6 +16,7 @@ using Rdmp.Core.DataLoad.Modules.DataFlowSources;
 using Rdmp.Core.DataLoad.Modules.DataFlowSources.SubComponents;
 using Rdmp.Core.DataLoad.Modules.Exceptions;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataLoad.Engine.Integration.PipelineTests.Sources;
 
@@ -504,7 +505,7 @@ to be honest",
     [TestCase(true)]
     public void MultiCharacterSeparator_Utf16File(bool bigEndian)
     {
-        var filename = Path.Join(TestContext.CurrentContext.TestDirectory, "DelimitedFileSourceTests.txt");
+        var filename = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "DelimitedFileSourceTests.txt");
         File.WriteAllText(filename, $"Name||Age{Environment.NewLine}Zo\u00eb||30{Environment.NewLine}",
             new UnicodeEncoding(bigEndian, true));
 

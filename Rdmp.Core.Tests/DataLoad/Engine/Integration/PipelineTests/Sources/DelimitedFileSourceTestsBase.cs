@@ -12,6 +12,7 @@ using Rdmp.Core.DataFlowPipeline;
 using Rdmp.Core.DataFlowPipeline.Requirements;
 using Rdmp.Core.DataLoad.Modules.DataFlowSources;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataLoad.Engine.Integration.PipelineTests.Sources;
 
@@ -20,10 +21,7 @@ public abstract class DelimitedFileSourceTestsBase
 {
     protected static FlatFileToLoad CreateTestFile(params string[] contents)
     {
-        var filename = Path.Combine(TestContext.CurrentContext.TestDirectory, "DelimitedFileSourceTests.txt");
-
-        if (File.Exists(filename))
-            File.Delete(filename);
+        var filename = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "DelimitedFileSourceTests.txt");
 
         File.WriteAllLines(filename, contents);
 
@@ -32,7 +30,7 @@ public abstract class DelimitedFileSourceTestsBase
 
     protected static void AssertDivertFileIsExactly(string expectedContents)
     {
-        var filename = Path.Combine(TestContext.CurrentContext.TestDirectory, "DelimitedFileSourceTests_Errors.txt");
+        var filename = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "DelimitedFileSourceTests_Errors.txt");
 
         if (!File.Exists(filename))
             Assert.Fail($"No Divert file was generated at expected path {filename}");

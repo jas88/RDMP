@@ -10,6 +10,7 @@ using System.Globalization;
 using System.IO;
 using NUnit.Framework;
 using Rdmp.Core.ReusableLibraryCode.Extensions;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.ReusableCodeTests;
 
@@ -19,7 +20,7 @@ internal class DataTableExtensionsTests
     [Test]
     public void TestEscaping_CommaInCell()
     {
-        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "out.csv");
+        var path = Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "out.csv");
 
         using var dt = new DataTable();
         dt.Columns.Add("Phrase");
@@ -43,7 +44,7 @@ internal class DataTableExtensionsTests
     [Test]
     public void TestEscaping_CommaAndQuotesInCell()
     {
-        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "out.csv");
+        var path = Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "out.csv");
 
         using var dt = new DataTable();
         dt.Columns.Add("Phrase");
@@ -68,7 +69,7 @@ internal class DataTableExtensionsTests
     [Test]
     public void TestEscaping_CommaAndQuotesInCell2()
     {
-        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "out.csv");
+        var path = Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "out.csv");
 
         using var dt = new DataTable();
         dt.Columns.Add("Phrase");
@@ -96,7 +97,7 @@ internal class DataTableExtensionsTests
     [Test]
     public void SaveAsCsv_GermanCulture_WritesInvariantValues()
     {
-        var path = Path.Join(TestContext.CurrentContext.TestDirectory, "outInvariant.csv");
+        var path = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "outInvariant.csv");
 
         using var dt = new DataTable();
         dt.Columns.Add("When", typeof(DateTime));

@@ -117,18 +117,11 @@ public class JobDateGenerationStrategyFactoryTestsIntegration : UnitTests
         pt1.CreateArgumentsForClassIfNotExists<TestCachedFileRetriever>();
 
         var projDir =
-            LoadDirectory.CreateDirectoryStructure(new DirectoryInfo(TestContext.CurrentContext.TestDirectory), "delme",
-                true, _lmd);
+            LoadDirectory.CreateDirectoryStructure(IsolatedDirectory, "delme", true, _lmd);
         _lmd.SaveToDatabase();
-        try
-        {
-            var ex = Assert.Throws<Exception>(() => _factory.Create(_lp, ThrowImmediatelyDataLoadEventListener.Quiet));
-            Assert.That(ex.Message, Is.EqualTo("CacheProgress MyTestCp does not have a Pipeline configured on it"));
-        }
-        finally
-        {
-            projDir.RootPath.Delete(true);
-        }
+
+        var ex = Assert.Throws<Exception>(() => _factory.Create(_lp, ThrowImmediatelyDataLoadEventListener.Quiet));
+        Assert.That(ex.Message, Is.EqualTo("CacheProgress MyTestCp does not have a Pipeline configured on it"));
     }
 
     [Test]
@@ -143,8 +136,7 @@ public class JobDateGenerationStrategyFactoryTestsIntegration : UnitTests
         pt1.SaveToDatabase();
 
         var projDir =
-            LoadDirectory.CreateDirectoryStructure(new DirectoryInfo(TestContext.CurrentContext.TestDirectory), "delme",
-                true, _lmd);
+            LoadDirectory.CreateDirectoryStructure(IsolatedDirectory, "delme", true, _lmd);
         _lmd.SaveToDatabase();
 
         var pipeAssembler = new TestDataPipelineAssembler("CacheProvider_Normal", Repository);
@@ -161,7 +153,6 @@ public class JobDateGenerationStrategyFactoryTestsIntegration : UnitTests
         {
             _cp.Pipeline_ID = null;
             pipeAssembler.Destroy();
-            projDir.RootPath.Delete(true);
         }
     }
 
@@ -180,8 +171,7 @@ public class JobDateGenerationStrategyFactoryTestsIntegration : UnitTests
         _cp.SaveToDatabase();
 
         var projDir =
-            LoadDirectory.CreateDirectoryStructure(new DirectoryInfo(TestContext.CurrentContext.TestDirectory), "delme",
-                true, _lmd);
+            LoadDirectory.CreateDirectoryStructure(IsolatedDirectory, "delme", true, _lmd);
         _lmd.SaveToDatabase();
 
         var pipeAssembler = new TestDataPipelineAssembler("CacheProvider_Normal", Repository);
@@ -211,7 +201,6 @@ public class JobDateGenerationStrategyFactoryTestsIntegration : UnitTests
         {
             _cp.Pipeline_ID = null;
             pipeAssembler.Destroy();
-            projDir.RootPath.Delete(true);
         }
     }
 }

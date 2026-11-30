@@ -23,19 +23,12 @@ internal sealed class TestExecuteCommandClearUserSettings : CommandCliTests
     {
         // Clearing the settings also clears the shared settings, which must not be those of the user running the tests
         _originalSharedSettings = UserSettings.SharedSettings;
-        _sharedFolder = Path.Join(TestContext.CurrentContext.WorkDirectory,
-            $"{nameof(TestExecuteCommandClearUserSettings)}_{Guid.NewGuid():N}");
+        _sharedFolder = Path.Join(IsolatedDirectory.FullName, "SharedSettings");
         UserSettings.SharedSettings = new SharedUserSettings(_sharedFolder);
     }
 
     [TearDown]
-    public void RestoreSharedSettings()
-    {
-        UserSettings.SharedSettings = _originalSharedSettings;
-
-        if (Directory.Exists(_sharedFolder))
-            Directory.Delete(_sharedFolder, true);
-    }
+    public void RestoreSharedSettings() => UserSettings.SharedSettings = _originalSharedSettings;
 
     [Test]
     public void Test_ClearUserSettings()

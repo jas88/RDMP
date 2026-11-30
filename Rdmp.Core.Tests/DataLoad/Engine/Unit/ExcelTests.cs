@@ -20,6 +20,7 @@ using Rdmp.Core.DataLoad.Modules.Exceptions;
 using Rdmp.Core.ReusableLibraryCode;
 using Rdmp.Core.ReusableLibraryCode.Checks;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataLoad.Engine.Unit;
 
@@ -32,23 +33,19 @@ public class ExcelTests
     public const string FreakyTestFile = "FreakyBook1.xlsx";
     public const string OddFormatsFile = "OddFormats.xls";
 
-    private Dictionary<string, FileInfo> _fileLocations = new();
-    public static FileInfo TestFileInfo;
-    public static FileInfo FreakyTestFileInfo;
-    public static FileInfo OddFormatsFileInfo;
+    private readonly Dictionary<string, FileInfo> _fileLocations = new();
 
-    [OneTimeSetUp]
+    /// <summary>
+    /// Every test gets copies of the workbooks in a directory of its own, because some tests write next to them
+    /// </summary>
+    [SetUp]
     public void SprayToDisk()
     {
-        _fileLocations.Add(TestFile, UsefulStuff.SprayFile(typeof(ExcelTests).Assembly,
-            $"{typeof(ExcelTests).Namespace}.TestFile.{TestFile}", TestFile, TestContext.CurrentContext.TestDirectory));
-        _fileLocations.Add(FreakyTestFile, UsefulStuff.SprayFile(typeof(ExcelTests).Assembly,
-            $"{typeof(ExcelTests).Namespace}.TestFile.{FreakyTestFile}", FreakyTestFile,
-            TestContext.CurrentContext.TestDirectory));
+        var dir = IsolatedTestDirectoryAttribute.ForCurrentTest().FullName;
 
-        _fileLocations.Add(OddFormatsFile, UsefulStuff.SprayFile(typeof(ExcelTests).Assembly,
-            $"{typeof(ExcelTests).Namespace}.TestFile.{OddFormatsFile}", OddFormatsFile,
-            TestContext.CurrentContext.TestDirectory));
+        foreach (var file in new[] { TestFile, FreakyTestFile, OddFormatsFile })
+            _fileLocations[file] = UsefulStuff.SprayFile(typeof(ExcelTests).Assembly,
+                $"{typeof(ExcelTests).Namespace}.TestFile.{file}", file, dir);
     }
 
 
@@ -329,7 +326,7 @@ public class ExcelTests
     public void ReadOnlyFile_CanBeLoaded()
     {
         var file = _fileLocations[TestFile].CopyTo(
-            Path.Join(TestContext.CurrentContext.TestDirectory, "ReadOnlyBook1.xlsx"), true);
+            Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "ReadOnlyBook1.xlsx"), true);
         file.IsReadOnly = true;
         try
         {
@@ -341,8 +338,8 @@ public class ExcelTests
         }
         finally
         {
+            // a read only file cannot be deleted on Windows, which would leave the directory of the test behind
             file.IsReadOnly = false;
-            file.Delete();
         }
     }
 
@@ -354,19 +351,14 @@ public class ExcelTests
     [TestCase(TestFile, "XlsxCalledXls.xls", null, "Bob")]
     public void WorkbookFormat_IsDetectedFromContent(string workbook, string savedAs, string sheet, string firstValue)
     {
-        var file = _fileLocations[workbook].CopyTo(Path.Join(TestContext.CurrentContext.TestDirectory, savedAs), true);
-        try
-        {
-            var source = new ExcelDataFlowSource { WorkSheetName = sheet };
-            source.PreInitialize(new FlatFileToLoad(file), ThrowImmediatelyDataLoadEventListener.Quiet);
-            var dt = source.GetChunk(ThrowImmediatelyDataLoadEventListener.Quiet, new GracefulCancellationToken());
+        var file = _fileLocations[workbook].CopyTo(
+            Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, savedAs), true);
 
-            Assert.That(dt.Rows[0][0], Is.EqualTo(firstValue));
-        }
-        finally
-        {
-            file.Delete();
-        }
+        var source = new ExcelDataFlowSource { WorkSheetName = sheet };
+        source.PreInitialize(new FlatFileToLoad(file), ThrowImmediatelyDataLoadEventListener.Quiet);
+        var dt = source.GetChunk(ThrowImmediatelyDataLoadEventListener.Quiet, new GracefulCancellationToken());
+
+        Assert.That(dt.Rows[0][0], Is.EqualTo(firstValue));
     }
 
     [TestCase(true)]
@@ -411,7 +403,5 @@ Bobboy,2,maybe,2015-09-18,15:09:00,00:03:56";
         var normalizedExpected = expectedContent.Replace("\r\n", "\n").Replace("\r", "\n");
 
         Assert.That(normalizedContents, Is.EqualTo(normalizedExpected));
-
-        file.Delete();
     }
 }

@@ -4,12 +4,12 @@
 // RDMP is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 // You should have received a copy of the GNU General Public License along with RDMP. If not, see <https://www.gnu.org/licenses/>.
 
-using System;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using Rdmp.Core.DataLoad.Modules.Attachers;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataLoad.Engine.Unit;
 
@@ -22,12 +22,7 @@ internal class MDFAttacherCopyIfNeededTests
     private DirectoryInfo _dir;
 
     [SetUp]
-    public void CreateDirectory() =>
-        _dir = Directory.CreateDirectory(Path.Join(TestContext.CurrentContext.WorkDirectory,
-            $"{nameof(MDFAttacherCopyIfNeededTests)}_{Guid.NewGuid():N}"));
-
-    [TearDown]
-    public void DeleteDirectory() => _dir.Delete(true);
+    public void CreateDirectory() => _dir = IsolatedTestDirectoryAttribute.ForCurrentTest();
 
     [Test]
     public void CopyIfNeeded_DestinationExists_WarningNamesTheFile()
