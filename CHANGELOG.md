@@ -107,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - FIX: The archive trigger created on an Oracle table did not compile, because its body had lost its closing semicolon, so every UPDATE of the table failed with ORA-04098
 - FIX: The archive trigger of an Oracle table was created in the schema of the user logged in as. Unless that user owned the table, or had been granted INSERT on the archive table directly and not through a role, the trigger did not compile and every UPDATE of the table failed with ORA-04098. It is now created in the schema of the table, and a trigger of the same name on the table in another schema is dropped. It is also found by the table it is on, so no longer mistaken for the trigger of a table of the same name in another schema
 - FIX: Creating an archive trigger on Oracle which does not compile now fails with a `TriggerException` giving the compilation errors, where Oracle says nothing until the first UPDATE. An existing trigger with compilation errors is reported as disabled, so checks offer to recreate it
+- FIX: `DicomTagToCSV` opened each image by the path in the dataset, not the path under `ArchiveRootIfAny`, so relative paths only worked when the archive root was the current directory and images inside zip archives could not be read
 
 ## [9.0.1] - 2025-07-31
 - Improve Right-click performance
