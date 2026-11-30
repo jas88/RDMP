@@ -31,7 +31,7 @@ namespace Rdmp.Dicom.Tests.Integration
             var tagExtractor = new DicomTagToCSV();
             // the archive is not the current directory, so the file can only be found through ArchiveRootIfAny
             var archive = IsolatedDirectory.CreateSubdirectory("archive");
-            IExtractCommand cmd = new DummyExtractDatasetCommand(Path.Combine(IsolatedDirectory.FullName, "extraction"), 100);
+            IExtractCommand cmd = new DummyExtractDatasetCommand(Path.Join(IsolatedDirectory.FullName, "extraction"), 100);
             //give the mock to anonymiser
             tagExtractor.PreInitialize(cmd, ThrowImmediatelyDataLoadEventListener.Quiet);
             tagExtractor.ArchiveRootIfAny = archive.FullName;
@@ -61,7 +61,7 @@ namespace Rdmp.Dicom.Tests.Integration
 
             dicom.AddOrUpdate(DicomTag.StudyDate, new DateTime(2002, 01, 01));
 
-            var fi = new FileInfo(Path.Combine(archive.FullName, "madness.dcm"));
+            var fi = new FileInfo(Path.Join(archive.FullName, "madness.dcm"));
 
             DicomFile df = new(dicom);
             df.Save(fi.FullName);
