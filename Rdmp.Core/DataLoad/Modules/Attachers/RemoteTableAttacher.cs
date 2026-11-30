@@ -10,6 +10,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using FAnsi;
 using FAnsi.Discovery;
+using Oracle.ManagedDataAccess.Client;
 using Rdmp.Core.Curation;
 using Rdmp.Core.Curation.Data;
 using Rdmp.Core.Curation.Data.DataLoad;
@@ -101,6 +102,9 @@ public class RemoteTableAttacher : RemoteAttacher
 
     private const string StartDateParameter = "@startDate";
     private const string EndDateParameter = "@endDate";
+
+    private static readonly Regex DateParameters = new($@"({StartDateParameter}|{EndDateParameter})\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private DiscoveredDatabase _remoteDatabase;
 
@@ -373,10 +377,13 @@ public class RemoteTableAttacher : RemoteAttacher
         else
         {
             // RemoteSelectSQL is the user's own SQL, so the date column is only resolved against the table here
+            // The table is qualified with the database, because not every connection has a default one: Oracle's is
+            // the user logged in as, so an unqualified table name there is looked for in that user's own schema
+            var remoteTable = _remoteDatabase.ExpectTable(RemoteTableName);
             var dateColumn = HistoricalFetchDuration == AttacherHistoricalDurations.AllTime
                 ? RemoteTableDateColumn
-                : GetColumnSql(_remoteDatabase.ExpectTable(RemoteTableName), RemoteTableDateColumn);
-            sql = $"Select {SelectedColumns} from {syntax.EnsureWrapped(RemoteTableName)}  {SqlHistoricalDataFilter(job.LoadMetadata, DatabaseType, dateColumn)}";
+                : GetColumnSql(remoteTable, RemoteTableDateColumn);
+            sql = $"Select {SelectedColumns} from {remoteTable.GetFullyQualifiedName()}  {SqlHistoricalDataFilter(job.LoadMetadata, DatabaseType, dateColumn)}";
         }
 
         var scheduleMismatch = false;
@@ -403,6 +410,13 @@ public class RemoteTableAttacher : RemoteAttacher
             return ExitCodeType.Success;
         }
 
+        //For Oracle / Postgres we have to add the parameters to the DbCommand directly
+        var bindDates = _minDateParam.HasValue && _maxDateParam.HasValue && !syntax.SupportsEmbeddedParameters();
+
+        // and the query has to name them as that DBMS does: to Oracle @startDate is not a parameter at all
+        if (bindDates)
+            sql = UseParameterSymbol(sql, syntax.ParameterSymbol);
+
         job.OnNotify(this, new NotifyEventArgs(ProgressEventType.Information,
             $"About to execute SQL:{Environment.NewLine}{sql}"));
 
@@ -410,20 +424,31 @@ public class RemoteTableAttacher : RemoteAttacher
             $"Fetch data from {_remoteDatabase.Server} to populate RAW table {RemoteTableName}",
             _remoteDatabase.Server.Builder, Timeout == 0 ? 50000 : Timeout);
 
-        //For Oracle / Postgres we have to add the parameters to the DbCommand directly
-        if (_minDateParam is { } minDate && _maxDateParam is { } maxDate && !syntax.SupportsEmbeddedParameters())
+        if (bindDates)
+        {
+            var minDate = _minDateParam.Value;
+            var maxDate = _maxDateParam.Value;
+            var startDateParameter = UseParameterSymbol(StartDateParameter, syntax.ParameterSymbol);
+            var endDateParameter = UseParameterSymbol(EndDateParameter, syntax.ParameterSymbol);
+
             source.CommandAdjuster = cmd =>
             {
+                // Oracle binds parameters by position unless told otherwise, which would need one parameter for
+                // each use of a date in the query, in the order the query uses them
+                if (cmd is OracleCommand oracleCommand)
+                    oracleCommand.BindByName = true;
+
                 var pmin = cmd.CreateParameter();
                 pmin.Value = minDate;
-                pmin.ParameterName = StartDateParameter;
+                pmin.ParameterName = startDateParameter;
                 cmd.Parameters.Add(pmin);
 
                 var pmax = cmd.CreateParameter();
                 pmax.Value = maxDate;
-                pmax.ParameterName = EndDateParameter;
+                pmax.ParameterName = endDateParameter;
                 cmd.Parameters.Add(pmax);
             };
+        }
 
         var rawTableName = RAWTableToLoad != null
             ? RAWTableToLoad.GetRuntimeName(LoadStage.AdjustRaw, job.Configuration.DatabaseNamer)
@@ -479,6 +504,15 @@ public class RemoteTableAttacher : RemoteAttacher
 
         return ExitCodeType.Success;
     }
+
+    /// <summary>
+    /// Returns <paramref name="sql"/> with the date parameters, which RemoteSelectSQL always writes as @startDate and
+    /// @endDate, written the way the DBMS writes a parameter instead (Oracle: :startDate and :endDate).
+    /// </summary>
+    internal static string UseParameterSymbol(string sql, char parameterSymbol) =>
+        parameterSymbol == '@'
+            ? sql
+            : DateParameters.Replace(sql, m => $"{parameterSymbol}{m.Value[1..]}");
 
     private string GetScheduleParameterDeclarations(IDataLoadJob job, out bool scheduleMismatch)
     {

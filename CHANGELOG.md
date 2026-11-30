@@ -102,6 +102,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - FIX: Cohort compilation (`CohortCompilerRunner`) checked whether its tasks had finished once a second, so each of its up to three phases took at least a second however quick the queries were. It now checks every 50 milliseconds
 - FIX: A cohort compilation task could be seen as crashed before its crash message was set
 - FIX: RemoteDatabaseAttacher could not read from an Oracle database (ORA-00942): it selected from the remote table without naming its database, which on Oracle is looked for in the schema of the user logged in as. The table name is now qualified with the database on every DBMS
+- FIX: RemoteTableAttacher could not read a RemoteTableName from an Oracle database (ORA-00942) for the same reason as RemoteDatabaseAttacher, nor could SetDeltaReadingToLatestSeenDatePostLoad read the latest date from a RAW table on Oracle. Both table names are now qualified with the database on every DBMS
+- FIX: RemoteTableAttacher with a LoadProgress never worked against Oracle (ORA-00936), which does not read `@startDate` and `@endDate` as parameters. RemoteSelectSQL is still written with those names, and they are sent to Oracle as `:startDate` and `:endDate`, bound by name
 - FIX: The archive trigger created on an Oracle table did not compile, because its body had lost its closing semicolon, so every UPDATE of the table failed with ORA-04098
 
 ## [9.0.1] - 2025-07-31

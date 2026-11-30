@@ -239,4 +239,20 @@ public class RemoteAttacherTests
             Assert.That(RemoteAttacher.ResolveColumnSql(syntax, "DATECOLUMN", columns), Is.EqualTo("DATECOLUMN"));
         });
     }
+
+    // RemoteSelectSQL names the load progress dates @startDate and @endDate whatever the DBMS, so they are rewritten
+    // for a DBMS which writes its parameters another way
+    [TestCase(DatabaseType.Oracle, "SELECT * FROM t WHERE d >= @startDate AND d <= @endDate",
+        "SELECT * FROM t WHERE d >= :startDate AND d <= :endDate")]
+    [TestCase(DatabaseType.Oracle, "SELECT @endDate,@startDate,@STARTDATE FROM dual", "SELECT :endDate,:startDate,:STARTDATE FROM dual")]
+    [TestCase(DatabaseType.Oracle, "SELECT * FROM t WHERE d >= @startDateOfTerm AND e = 'a@b'",
+        "SELECT * FROM t WHERE d >= @startDateOfTerm AND e = 'a@b'")]
+    [TestCase(DatabaseType.Oracle, "@startDate", ":startDate")]
+    [TestCase(DatabaseType.PostgreSql, "SELECT * FROM t WHERE d >= @startDate AND d <= @endDate",
+        "SELECT * FROM t WHERE d >= @startDate AND d <= @endDate")]
+    [TestCase(DatabaseType.MicrosoftSQLServer, "SELECT * FROM t WHERE d >= @startDate", "SELECT * FROM t WHERE d >= @startDate")]
+    public void UseParameterSymbol_WritesDateParametersForTheDbms(DatabaseType type, string sql, string expected)
+    {
+        Assert.That(RemoteTableAttacher.UseParameterSymbol(sql, Syntax(type).ParameterSymbol), Is.EqualTo(expected));
+    }
 }
