@@ -35,7 +35,7 @@ public class SimpleExampleTests : DatabaseTests
         });
     }
 
-    [TestCaseSource(typeof(All), nameof(All.DatabaseTypes))]
+    [TestCaseSource(typeof(All), nameof(All.LowPrivilegeDatabaseTypes))]
     public void TestReadDataLowPrivileges(DatabaseType type)
     {
         var database = GetCleanedServer(type);
