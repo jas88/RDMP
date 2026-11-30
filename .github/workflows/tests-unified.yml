@@ -330,6 +330,16 @@ jobs:
       MSSQL_SA_PASSWORD: "YourStrong!Passw0rd"
       ACCEPT_EULA: "Y"
       MSSQL_PID: "developer"
+    services:
+      # Same image, password and port as FAnsiSql's CI. It has no health check on purpose: the
+      # job would wait for one before its first step, whereas this way Oracle starts while the
+      # other databases are installed and "Configure and start databases" waits for it.
+      oracle:
+        image: ghcr.io/gvenzl/oracle-xe:21-slim
+        env:
+          ORACLE_PASSWORD: oracle
+        ports:
+          - 1521:1521
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -358,6 +368,8 @@ jobs:
         env:
           DB_PASSWORD: "YourStrong!Passw0rd"
           PG_PASSWORD: "pgpass4291"
+          ORACLE_PASSWORD: "oracle"
+          ORACLE_CONTAINER: ${{ job.services.oracle.id }}
           # Account used by the low privilege tests (see DatabaseTests.SetupLowPrivilegeUserRightsFor)
           LOW_PRIV_USER: "minion"
           LOW_PRIV_PASSWORD: "minionPass"
@@ -415,6 +427,16 @@ jobs:
           sudo -u postgres psql -v ON_ERROR_STOP=1 -c "DROP ROLE IF EXISTS $LOW_PRIV_USER; CREATE ROLE $LOW_PRIV_USER LOGIN PASSWORD '$LOW_PRIV_PASSWORD';"
           PGPASSWORD="$PG_PASSWORD" psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "SELECT version();"
 
+          # Oracle (service container): the listener accepts connections before the pluggable
+          # database is open, so use the image's own health check rather than probing the port
+          wait_for "Oracle" docker exec "$ORACLE_CONTAINER" healthcheck.sh || { docker logs --tail 50 "$ORACLE_CONTAINER"; exit 1; }
+          # Fails the step unless the test credentials actually authenticate against XEPDB1.
+          # There is no low privilege user: DatabaseTests cannot grant rights to one on Oracle.
+          docker exec -i "$ORACLE_CONTAINER" sqlplus -L -S "system/$ORACLE_PASSWORD@//localhost:1521/XEPDB1" <<SQL
+          WHENEVER SQLERROR EXIT FAILURE
+          SELECT banner FROM v\$version;
+          SQL
+
       - name: Populate Databases.yaml and TestDatabases.txt
         run: |
           cat > ./Tools/rdmp/Databases.yaml << EOF
@@ -429,7 +451,7 @@ jobs:
           Password: YourStrong!Passw0rd
           MySql: server=127.0.0.1;Uid=root;Pwd=YourStrong!Passw0rd;AllowPublicKeyRetrieval=True
           PostgreSql: User ID=postgres;Password=pgpass4291;Host=127.0.0.1;Port=5432
-          #Oracle: Data Source=localhost:1521/XEPDB1;User Id=system;Password=oracle
+          Oracle: Data Source=localhost:1521/XEPDB1;User Id=system;Password=oracle
           SqlServerLowPrivilegeUsername: minion
           SqlServerLowPrivilegePassword: minionPass
           MySqlLowPrivilegeUsername: minion
