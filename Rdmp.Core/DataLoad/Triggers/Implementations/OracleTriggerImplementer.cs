@@ -28,10 +28,12 @@ internal class OracleTriggerImplementer : MySqlTriggerImplementer
     {
         var creationSql = base.CreateTrigger(notifier);
 
+        // The body is a PL/SQL block, which must end with a semicolon: without it Oracle still creates the
+        // trigger, but with a compilation error, and every UPDATE of the table then fails with ORA-04098
         var sql = $@"CREATE OR REPLACE TRIGGER {GetTriggerName()}
 BEFORE UPDATE ON {_table.GetFullyQualifiedName()}
 FOR EACH ROW
-{CreateTriggerBody()}";
+{CreateTriggerBody()};";
 
         using var con = _server.GetConnection();
         con.Open();
