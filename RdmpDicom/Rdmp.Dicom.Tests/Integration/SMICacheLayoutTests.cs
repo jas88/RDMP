@@ -8,6 +8,7 @@
 using Rdmp.Dicom.Cache;
 using Rdmp.Core.ReusableLibraryCode.Progress;
 using System.IO;
+using Tests.Common;
 
 namespace Rdmp.Dicom.Tests.Integration;
 
@@ -16,7 +17,7 @@ class SMICacheLayoutTests
     [Test]
     public void TestFactoryConstruction()
     {
-        var rootDirectory = new DirectoryInfo(TestContext.CurrentContext.WorkDirectory);
+        var rootDirectory = IsolatedTestDirectoryAttribute.ForCurrentTest();
         var layout = new SMICacheLayout(rootDirectory, new("CT"));
 
         var downloadDirectory = layout.GetLoadCacheDirectory(ThrowImmediatelyDataLoadEventListener.Quiet);

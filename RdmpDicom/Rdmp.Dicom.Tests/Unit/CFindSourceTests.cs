@@ -19,7 +19,7 @@ class CFindSourceTests : UnitTests
     [Test]
     public void TestRunFindOn_PublicServer()
     {
-        var dir = new DirectoryInfo(TestContext.CurrentContext.WorkDirectory);
+        var dir = IsolatedDirectory;
 
         var cmd = new ExecuteCommandCFind(
             new ConsoleInputManager(RepositoryLocator, ThrowImmediatelyCheckNotifier.Quiet) { DisallowInput = true },

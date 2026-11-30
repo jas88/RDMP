@@ -10,6 +10,7 @@ using NUnit.Framework.Legacy;
 using Rdmp.Dicom.PipelineComponents.CFind;
 using Rdmp.Core.ReusableLibraryCode.Checks;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Dicom.Tests.Unit;
 public class CFindDirSourceTests
@@ -21,7 +22,7 @@ public class CFindDirSourceTests
 
         var work = TestContext.CurrentContext.WorkDirectory;
         var anonxml = Path.Combine(work, "TestData/anonResult.xml");
-        var inventory = Path.Combine(work, "TestData/inventory.txt");
+        var inventory = Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "inventory.txt");
 
         FileAssert.Exists(anonxml);
 
@@ -69,7 +70,7 @@ someAE	XA\SR	Fluoroscopy upper limb Lt	0102030405	TEXT	1.2.3.4.70	20200416
 
         var work = Path.Combine(TestContext.CurrentContext.WorkDirectory, "TestData");
         var anonxml = Path.Combine(work, "anonResult.xml");
-        var inventory = Path.Combine(work, "inventory.txt");
+        var inventory = Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "inventory.txt");
 
         FileAssert.Exists(anonxml);
 
