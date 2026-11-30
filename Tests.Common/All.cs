@@ -48,15 +48,6 @@ public class All
         DatabaseTypes.Where(static t => t is not (DatabaseType.PostgreSql or DatabaseType.Oracle)).ToArray();
 
     /// <summary>
-    /// <see cref="TestCaseSourceAttribute"/> for tests that read or write as the low privilege user of
-    /// TestDatabases.txt. Returns the configured DBMS except Oracle: <see cref="DatabaseTests"/> has no means of
-    /// granting that user rights on an Oracle database (which is another user's schema), so none is configured for
-    /// Oracle and its case could only ever be Inconclusive.
-    /// </summary>
-    public static DatabaseType[] LowPrivilegeDatabaseTypes =>
-        DatabaseTypes.Where(static t => t != DatabaseType.Oracle).ToArray();
-
-    /// <summary>
     /// <see cref="PlatformDatabaseTypes"/> with both permutations of true/false, for signature (DatabaseType,bool)
     /// </summary>
     public static object[] PlatformDatabaseTypesWithBoolFlags =>
