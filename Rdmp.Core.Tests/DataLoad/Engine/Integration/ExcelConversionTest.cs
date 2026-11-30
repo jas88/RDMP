@@ -5,7 +5,6 @@
 // You should have received a copy of the GNU General Public License along with RDMP. If not, see <https://www.gnu.org/licenses/>.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
@@ -15,49 +14,20 @@ using Rdmp.Core.DataFlowPipeline;
 using Rdmp.Core.DataLoad.Engine.Job;
 using Rdmp.Core.DataLoad.Modules.DataProvider.FlatFileManipulation;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataLoad.Engine.Integration;
 
 [Category("Unit")]
 public class ExcelConversionTest
 {
-    private readonly Stack<DirectoryInfo> _dirsToCleanUp = new();
-    private DirectoryInfo _parentDir;
-
-    [OneTimeSetUp]
-    protected virtual void OneTimeSetUp()
-    {
-        var testDir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        _parentDir = testDir.CreateSubdirectory("ExcelConversionTest");
-        _dirsToCleanUp.Push(_parentDir);
-    }
-
-    [OneTimeTearDown]
-    protected virtual void OneTimeTearDown()
-    {
-        while (_dirsToCleanUp.Count > 0)
-        {
-            var dir = _dirsToCleanUp.Pop();
-            if (dir.Exists)
-                dir.Delete(true);
-        }
-    }
-
-    private LoadDirectory CreateLoadDirectoryForTest(string directoryName)
-    {
-        var loadDirectory = LoadDirectory.CreateDirectoryStructure(_parentDir, directoryName, true);
-        _dirsToCleanUp.Push(loadDirectory.RootPath);
-        return loadDirectory;
-    }
+    private static LoadDirectory CreateLoadDirectoryForTest(string directoryName) =>
+        LoadDirectory.CreateDirectoryStructure(IsolatedTestDirectoryAttribute.ForCurrentTest(), directoryName, true);
 
     [Test]
     public void TestExcelFunctionality_OnSimpleXlsx()
     {
         var LoadDirectory = CreateLoadDirectoryForTest("TestExcelFunctionality_OnSimpleXlsx");
-
-        //clean SetUp anything in the test project folders forloading directory
-        foreach (var fileInfo in LoadDirectory.ForLoading.GetFiles())
-            fileInfo.Delete();
 
         var targetFile = Path.Combine(LoadDirectory.ForLoading.FullName, "Test.xlsx");
 
@@ -75,10 +45,6 @@ public class ExcelConversionTest
     public void TestExcelFunctionality_DodgyFileExtension()
     {
         var LoadDirectory = CreateLoadDirectoryForTest("TestExcelFunctionality_DodgyFileExtension");
-
-        //clean SetUp anything in the test project folders forloading directory
-        foreach (var fileInfo in LoadDirectory.ForLoading.GetFiles())
-            fileInfo.Delete();
 
         var targetFile = Path.Combine(LoadDirectory.ForLoading.FullName, "Test.xml");
         var fi = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, "DataLoad", "Engine",

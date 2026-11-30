@@ -13,6 +13,7 @@ using System.Linq;
 using Rdmp.Core.ReusableLibraryCode.Checks;
 using Rdmp.Core.ReusableLibraryCode.Progress;
 using NUnit.Framework.Legacy;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataExport.DataExtraction;
 
@@ -29,16 +30,9 @@ internal class SimpleFileExtractorTests
     {
         _extractor = new SimpleFileExtractor();
 
-        _inDir = new DirectoryInfo(Path.Combine(TestContext.CurrentContext.WorkDirectory, "In"));
-        _outDir = new DirectoryInfo(Path.Combine(TestContext.CurrentContext.WorkDirectory, "Out"));
-
-        if (_inDir.Exists)
-            _inDir.Delete(true);
-        if (_outDir.Exists)
-            _outDir.Delete(true);
-
-        _inDir.Create();
-        _outDir.Create();
+        var dir = IsolatedTestDirectoryAttribute.ForCurrentTest();
+        _inDir = dir.CreateSubdirectory("In");
+        _outDir = dir.CreateSubdirectory("Out");
 
         _extractor.LocationOfFiles = _inDir;
 

@@ -125,20 +125,14 @@ public class ProjectChecksTestsSimple : UnitTests
 
         config.IsReleased = true; //make environment think config is released
         config.SaveToDatabase();
-        try
-        {
-            var notifier = new ToMemoryCheckNotifier();
-            RunTestWithCleanup(p, config, notifier);
 
-            Assert.That(notifier.Messages.Any(
-                m => m.Result == CheckResult.Fail &&
-                     Regex.IsMatch(m.Message,
-                         @"Found non-empty folder .* which is left over extracted folder after data release \(First file found was '.*[/\\]DMPTestCatalogue[/\\]Lookups[/\\]Text.txt' but there may be others\)")));
-        }
-        finally
-        {
-            remnantDir.Delete(true);
-        }
+        var notifier = new ToMemoryCheckNotifier();
+        RunTestWithCleanup(p, config, notifier);
+
+        Assert.That(notifier.Messages.Any(
+            m => m.Result == CheckResult.Fail &&
+                 Regex.IsMatch(m.Message,
+                     @"Found non-empty folder .* which is left over extracted folder after data release \(First file found was '.*[/\\]DMPTestCatalogue[/\\]Lookups[/\\]Text.txt' but there may be others\)")));
     }
 
     [Test]
@@ -189,7 +183,7 @@ public class ProjectChecksTestsSimple : UnitTests
         var p = new Project(Repository, "Fish");
         config = new ExtractionConfiguration(Repository, p);
 
-        var projectFolder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "ProjectCheckerTestDir");
+        var projectFolder = Path.Combine(IsolatedDirectory.FullName, "ProjectCheckerTestDir");
 
         dir = new DirectoryInfo(projectFolder);
         dir.Create();

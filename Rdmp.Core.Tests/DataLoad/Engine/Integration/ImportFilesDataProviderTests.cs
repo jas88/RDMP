@@ -24,12 +24,8 @@ public class ImportFilesDataProviderTests : UnitTests
     [Test]
     public void CopyFiles()
     {
-        var sourceDir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory).CreateSubdirectory("subdir");
-        var targetDir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory).CreateSubdirectory("loaddir");
-
-        //make sure target is empty
-        foreach (var f in targetDir.GetFiles())
-            f.Delete();
+        var sourceDir = IsolatedDirectory.CreateSubdirectory("subdir");
+        var targetDir = IsolatedDirectory.CreateSubdirectory("loaddir");
 
         var originpath = Path.Combine(sourceDir.FullName, "myFile.txt");
 

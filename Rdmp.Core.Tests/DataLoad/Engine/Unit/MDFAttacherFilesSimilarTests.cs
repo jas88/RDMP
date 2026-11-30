@@ -10,6 +10,7 @@ using System.Linq;
 using NUnit.Framework;
 using Rdmp.Core.DataLoad.Modules.Attachers;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataLoad.Engine.Unit;
 
@@ -25,12 +26,7 @@ internal class MDFAttacherFilesSimilarTests
     private DirectoryInfo _dir;
 
     [SetUp]
-    public void CreateDirectory() =>
-        _dir = Directory.CreateDirectory(Path.Join(TestContext.CurrentContext.WorkDirectory,
-            $"{nameof(MDFAttacherFilesSimilarTests)}_{Guid.NewGuid():N}"));
-
-    [TearDown]
-    public void DeleteDirectory() => _dir.Delete(true);
+    public void CreateDirectory() => _dir = IsolatedTestDirectoryAttribute.ForCurrentTest();
 
     /// <summary>
     /// Large enough (at least 8K) for the start and end of the files to be compared

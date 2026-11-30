@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -29,11 +28,7 @@ public class CachingHostTests : UnitTests
     [Test]
     public void CacheHostOutwithPermissionWindow()
     {
-        var rootDir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        var testDir = rootDir.CreateSubdirectory("C");
-
-        if (testDir.Exists)
-            Directory.Delete(testDir.FullName, true);
+        var testDir = IsolatedDirectory;
 
         var cp = WhenIHaveA<CacheProgress>();
         var loadMetadata = cp.LoadProgress.LoadMetadata;
@@ -93,10 +88,6 @@ public class CachingHostTests : UnitTests
         {
             Assert.That(e.InnerExceptions, Has.Count.EqualTo(1));
             Assert.That(e.InnerExceptions[0], Is.InstanceOf(typeof(TaskCanceledException)), e.InnerExceptions[0].Message);
-        }
-        finally
-        {
-            testDir.Delete(true);
         }
     }
 }

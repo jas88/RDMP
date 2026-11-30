@@ -15,8 +15,7 @@ internal class ExecuteCommandCreateNewDataLoadDirectoryTests : CommandCliTests
     [Test]
     public void TestCreateNewDataLoadDirectory_CreateDeepFolder_NoLmd()
     {
-        var root = Path.Combine(TestContext.CurrentContext.WorkDirectory, "abc");
-        if (Directory.Exists(root)) Directory.Delete(root, true);
+        var root = Path.Combine(IsolatedDirectory.FullName, "abc");
         var toCreate = Path.Combine(root, "def", "ghi");
 
         Run("CreateNewDataLoadDirectory", "null", toCreate);
@@ -27,8 +26,7 @@ internal class ExecuteCommandCreateNewDataLoadDirectoryTests : CommandCliTests
     [Test]
     public void TestCreateNewDataLoadDirectory_WithLoadMetadata()
     {
-        var root = Path.Combine(TestContext.CurrentContext.WorkDirectory, "def");
-        if (Directory.Exists(root)) Directory.Delete(root, true);
+        var root = Path.Combine(IsolatedDirectory.FullName, "def");
         var lmd = WhenIHaveA<LoadMetadata>();
 
         Assert.That(lmd.LocationOfForLoadingDirectory, Is.Null);
@@ -48,8 +46,7 @@ internal class ExecuteCommandCreateNewDataLoadDirectoryTests : CommandCliTests
     [Test]
     public void TestCreateNewDataLoadDirectory_WithSplitLoadMetadata()
     {
-        var root = Path.Combine(TestContext.CurrentContext.WorkDirectory, "def");
-        if (Directory.Exists(root)) Directory.Delete(root, true);
+        var root = Path.Combine(IsolatedDirectory.FullName, "def");
         var lmd = WhenIHaveA<LoadMetadata>();
 
         Assert.That(lmd.LocationOfForLoadingDirectory, Is.Null);
