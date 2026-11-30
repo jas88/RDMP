@@ -91,7 +91,7 @@ namespace Rdmp.Dicom.Extraction
                 {
                     try
                     {
-                        foreach (var record in DicomFile.Open(dcm.Item1, FileReadOption.ReadAll).Dataset.SelectMany(t => Entry.ProcessTag(dcm.Item1, t)))
+                        foreach (var record in dcm.Item2.Dataset.SelectMany(t => Entry.ProcessTag(dcm.Item1, t)))
                         {
                             sw.WriteLine($"{record.Id},{record.Name},{record.Value}");
                         }

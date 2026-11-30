@@ -25,32 +25,16 @@ namespace Rdmp.Dicom.Tests.Integration
 {
     public class DicomTagToCSVTests : UnitTests
     {
-        [OneTimeSetUp]
-        public void Init()
-        {
-            TidyUpImages();
-        }
-
-        [TearDown]
-        public void Dispose()
-        {
-            TidyUpImages();
-        }
-        private static void TidyUpImages()
-        {
-            var imagesDir = new DirectoryInfo(Path.Combine(TestContext.CurrentContext.WorkDirectory, "Images"));
-            if (imagesDir.Exists)
-                imagesDir.Delete(true);
-        }
-
         [Test]
         public void TestTagExtraction()
         {
             var tagExtractor = new DicomTagToCSV();
-            IExtractCommand cmd = MockExtractionCommand();
+            // the archive is not the current directory, so the file can only be found through ArchiveRootIfAny
+            var archive = IsolatedDirectory.CreateSubdirectory("archive");
+            IExtractCommand cmd = new DummyExtractDatasetCommand(Path.Combine(IsolatedDirectory.FullName, "extraction"), 100);
             //give the mock to anonymiser
             tagExtractor.PreInitialize(cmd, ThrowImmediatelyDataLoadEventListener.Quiet);
-            tagExtractor.ArchiveRootIfAny = TestContext.CurrentContext.WorkDirectory;
+            tagExtractor.ArchiveRootIfAny = archive.FullName;
             tagExtractor.RelativeArchiveColumnName = "Filepath";
 
             Dictionary<DicomTag, string> tags = new()
@@ -77,7 +61,7 @@ namespace Rdmp.Dicom.Tests.Integration
 
             dicom.AddOrUpdate(DicomTag.StudyDate, new DateTime(2002, 01, 01));
 
-            var fi = new FileInfo(Path.Combine(TestContext.CurrentContext.WorkDirectory, "madness.dcm"));
+            var fi = new FileInfo(Path.Combine(archive.FullName, "madness.dcm"));
 
             DicomFile df = new(dicom);
             df.Save(fi.FullName);
@@ -98,11 +82,6 @@ namespace Rdmp.Dicom.Tests.Integration
             var exportedTags= ConvertCSVtoDataTable(tagFile);
             Assert.That(exportedTags.Rows.Count, Is.EqualTo(10));
 
-        }
-
-        private static IExtractDatasetCommand MockExtractionCommand()
-        {
-            return new DummyExtractDatasetCommand(TestContext.CurrentContext.WorkDirectory, 100);
         }
 
         private static DataTable ConvertCSVtoDataTable(string strFilePath)
