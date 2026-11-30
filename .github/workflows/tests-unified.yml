@@ -431,10 +431,16 @@ jobs:
           # database is open, so use the image's own health check rather than probing the port
           wait_for "Oracle" docker exec "$ORACLE_CONTAINER" healthcheck.sh || { docker logs --tail 50 "$ORACLE_CONTAINER"; exit 1; }
           # Fails the step unless the test credentials actually authenticate against XEPDB1.
-          # There is no low privilege user: DatabaseTests cannot grant rights to one on Oracle.
+          # The low privilege user may only log in; DatabaseTests grants it rights on tables.
           docker exec -i "$ORACLE_CONTAINER" sqlplus -L -S "system/$ORACLE_PASSWORD@//localhost:1521/XEPDB1" <<SQL
           WHENEVER SQLERROR EXIT FAILURE
           SELECT banner FROM v\$version;
+          CREATE USER $LOW_PRIV_USER IDENTIFIED BY "$LOW_PRIV_PASSWORD";
+          GRANT CREATE SESSION TO $LOW_PRIV_USER;
+          SQL
+          docker exec -i "$ORACLE_CONTAINER" sqlplus -L -S "$LOW_PRIV_USER/$LOW_PRIV_PASSWORD@//localhost:1521/XEPDB1" <<SQL
+          WHENEVER SQLERROR EXIT FAILURE
+          SELECT user FROM dual;
           SQL
 
       - name: Populate Databases.yaml and TestDatabases.txt
@@ -458,6 +464,8 @@ jobs:
           MySqlLowPrivilegePassword: minionPass
           PostgreSqlLowPrivilegeUsername: minion
           PostgreSqlLowPrivilegePassword: minionPass
+          OracleLowPrivilegeUsername: minion
+          OracleLowPrivilegePassword: minionPass
           EOF
 
       - name: Build
