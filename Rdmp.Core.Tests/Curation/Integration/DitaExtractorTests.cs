@@ -19,8 +19,6 @@ internal class DitaExtractorTests : UnitTests
 {
     private Exception _setupException;
 
-    private TestDirectoryHelper _directoryHelper;
-
     [OneTimeSetUp]
     protected override void OneTimeSetUp()
     {
@@ -28,10 +26,6 @@ internal class DitaExtractorTests : UnitTests
 
         try
         {
-            _directoryHelper = new TestDirectoryHelper(GetType());
-
-            _directoryHelper.SetUp();
-
             var random = new Random();
 
             //delete all catalogues with duplicate names
@@ -63,14 +57,12 @@ internal class DitaExtractorTests : UnitTests
             Console.WriteLine("TestFixtureSetUp failed in {0} - {1}", GetType(), _setupException.Message);
             throw _setupException;
         }
-
-        _directoryHelper.DeleteAllEntriesInDir();
     }
 
     [Test]
     public void DitaExtractorConstructor_ExtractTestCatalogue_FilesExist()
     {
-        var testDir = _directoryHelper.Directory;
+        var testDir = IsolatedDirectory;
 
         //get rid of any old copies lying around
         var oldCatalogueVersion = Repository.GetAllObjects<Catalogue>()
@@ -115,41 +107,31 @@ internal class DitaExtractorTests : UnitTests
         finally
         {
             ditaTestCatalogue.DeleteInDatabase();
-            foreach (var file in testDir.GetFiles())
-                file.Delete();
         }
     }
 
     [Test]
     public void CreateCatalogueWithNoAcronym_CrashesDITAExtractor()
     {
-        var testDir = _directoryHelper.Directory;
+        var testDir = IsolatedDirectory;
+
+        //create a new Catalogue in the test datbaase that doesnt have a acronym (should crash Dita Extractor)
+        var myNewCatalogue = new Catalogue(Repository, "UnitTestCatalogue")
+        {
+            Acronym = ""
+        };
+        myNewCatalogue.SaveToDatabase();
 
         try
         {
-            //create a new Catalogue in the test datbaase that doesnt have a acronym (should crash Dita Extractor)
-            var myNewCatalogue = new Catalogue(Repository, "UnitTestCatalogue")
-            {
-                Acronym = ""
-            };
-            myNewCatalogue.SaveToDatabase();
-
-            try
-            {
-                var extractor = new DitaCatalogueExtractor(Repository, testDir);
-                var ex = Assert.Throws<Exception>(() => extractor.Extract(ThrowImmediatelyDataLoadEventListener.Quiet));
-                Assert.That(
-                    ex.Message, Is.EqualTo("Dita Extraction requires that each catalogue have a unique Acronym, the catalogue UnitTestCatalogue is missing an Acronym"));
-            }
-            finally
-            {
-                myNewCatalogue.DeleteInDatabase();
-            }
+            var extractor = new DitaCatalogueExtractor(Repository, testDir);
+            var ex = Assert.Throws<Exception>(() => extractor.Extract(ThrowImmediatelyDataLoadEventListener.Quiet));
+            Assert.That(
+                ex.Message, Is.EqualTo("Dita Extraction requires that each catalogue have a unique Acronym, the catalogue UnitTestCatalogue is missing an Acronym"));
         }
         finally
         {
-            foreach (var file in testDir.GetFiles())
-                file.Delete();
+            myNewCatalogue.DeleteInDatabase();
         }
     }
 }

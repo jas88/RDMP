@@ -10,6 +10,7 @@ using System.IO.IsolatedStorage;
 using NUnit.Framework;
 using Rdmp.Core.ReusableLibraryCode.Licenses;
 using Rdmp.Core.ReusableLibraryCode.Settings;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.ReusableCodeTests;
 
@@ -29,8 +30,7 @@ public class UserSettingsLicenseAcceptedTests
     public void SetUp()
     {
         _originalSharedSettings = UserSettings.SharedSettings;
-        _folder = Path.Join(TestContext.CurrentContext.WorkDirectory,
-            $"{nameof(UserSettingsLicenseAcceptedTests)}_{Guid.NewGuid():N}");
+        _folder = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "SharedSettings");
     }
 
     [TearDown]
@@ -41,9 +41,6 @@ public class UserSettingsLicenseAcceptedTests
         UserSettings.LicenseAccepted = null;
 
         UserSettings.SharedSettings = _originalSharedSettings;
-
-        if (Directory.Exists(_folder))
-            Directory.Delete(_folder, true);
     }
 
     [TestCase(Current, null, Current)]

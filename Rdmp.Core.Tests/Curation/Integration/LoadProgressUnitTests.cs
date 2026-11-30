@@ -10,7 +10,6 @@ using Rdmp.Core.Curation.Data;
 using Rdmp.Core.DataLoad.Engine.Job.Scheduling;
 using Rdmp.Core.DataLoad.Engine.LoadProcess.Scheduling.Strategy;
 using System;
-using System.IO;
 using Rdmp.Core.ReusableLibraryCode.Checks;
 using Rdmp.Core.ReusableLibraryCode.Progress;
 using Tests.Common;
@@ -67,7 +66,7 @@ public class LoadProgressUnitTests : UnitTests
         var strat = stratFactory.Create(lp, ThrowImmediatelyDataLoadEventListener.Quiet);
         var lmd = lp.LoadMetadata;
 
-        var dir = LoadDirectory.CreateDirectoryStructure(new DirectoryInfo(TestContext.CurrentContext.WorkDirectory),
+        var dir = LoadDirectory.CreateDirectoryStructure(IsolatedDirectory,
             "LoadProgress_JobFactory_NoDates", true, (LoadMetadata)lmd);
 
         foreach (var cata in lmd.GetAllCatalogues())

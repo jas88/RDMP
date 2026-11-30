@@ -47,8 +47,7 @@ class TestProcessBasedCacheSource : UnitTests
         // Where to put files
         var lmd = cp.LoadProgress.LoadMetadata;
 
-        var dir = new DirectoryInfo(TestContext.CurrentContext.WorkDirectory);
-        var loadDir = LoadDirectory.CreateDirectoryStructure(dir, "blah", true);
+        var loadDir = LoadDirectory.CreateDirectoryStructure(IsolatedDirectory, "blah", true);
 
         lmd.LocationOfForLoadingDirectory = loadDir.ForLoading.FullName;
         lmd.LocationOfForArchivingDirectory = loadDir.ForArchiving.FullName;

@@ -43,7 +43,7 @@ public class PasswordEncryptionKeyLocationTests : UnitTests
     public void CreateKeyFile()
     {
         var keyLocation = new PasswordEncryptionKeyLocation(Repository);
-        var file = keyLocation.CreateNewKeyFile(Path.Combine(TestContext.CurrentContext.TestDirectory, "my.key"));
+        var file = keyLocation.CreateNewKeyFile(Path.Combine(IsolatedDirectory.FullName, "my.key"));
 
         Console.WriteLine($"Key file location is:{file.FullName}");
         Console.WriteLine($"Text put into file is:{Environment.NewLine}{File.ReadAllText(file.FullName)}");
@@ -81,7 +81,7 @@ public class PasswordEncryptionKeyLocationTests : UnitTests
         Console.WriteLine($"Decrypted (stock) is:{encrypter.GetDecryptedValue()}");
 
         var keyLocation = new PasswordEncryptionKeyLocation(Repository);
-        keyLocation.CreateNewKeyFile(Path.Combine(TestContext.CurrentContext.TestDirectory, "my.key"));
+        keyLocation.CreateNewKeyFile(Path.Combine(IsolatedDirectory.FullName, "my.key"));
         var p = keyLocation.OpenKeyFile();
 
         Repository.EncryptionManager.ClearAllInjections();

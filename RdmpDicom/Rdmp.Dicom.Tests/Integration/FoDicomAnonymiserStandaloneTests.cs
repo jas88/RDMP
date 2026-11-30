@@ -10,6 +10,7 @@ using Rdmp.Dicom.Extraction.FoDicomBased.DirectoryDecisions;
 using Rdmp.Core.ReusableLibraryCode.Progress;
 using System.IO;
 using System.Linq;
+using Tests.Common;
 
 namespace Rdmp.Dicom.Tests.Integration;
 
@@ -20,16 +21,9 @@ public class FoDicomAnonymiserStandaloneTests
     {
         var anon = new FoDicomAnonymiser();
 
-        var inPath = new DirectoryInfo(Path.Combine(TestContext.CurrentContext.WorkDirectory, "in"));
-        var outPath = new DirectoryInfo(Path.Combine(TestContext.CurrentContext.WorkDirectory, "out"));
-
-        if (inPath.Exists)
-            inPath.Delete(true);
-        inPath.Create();
-
-        if (outPath.Exists)
-            outPath.Delete(true);
-        outPath.Create();
+        var dir = IsolatedTestDirectoryAttribute.ForCurrentTest();
+        var inPath = dir.CreateSubdirectory("in");
+        var outPath = dir.CreateSubdirectory("out");
 
         // put a dicom file in the in dir
         var testFile = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, @"TestData/IM-0001-0013.dcm"));

@@ -20,6 +20,7 @@ using Rdmp.Core.DataLoad.Modules.DataProvider.FlatFileManipulation;
 using Rdmp.Core.DataLoad.Modules.Exceptions;
 using Rdmp.Core.ReusableLibraryCode;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataLoad.Engine.Unit;
 
@@ -37,19 +38,7 @@ public class ExcelSourceCellHandlingTests
     private DirectoryInfo _dir;
 
     [SetUp]
-    public void CreateDirectory()
-    {
-        // The test ID is unique to each test case and, unlike the test name (which includes the test case arguments),
-        // never contains directory separators or characters that are not allowed in file names
-        _dir = new DirectoryInfo(Path.Join(TestContext.CurrentContext.TestDirectory,
-            nameof(ExcelSourceCellHandlingTests), TestContext.CurrentContext.Test.ID));
-        if (_dir.Exists)
-            _dir.Delete(true);
-        _dir.Create();
-    }
-
-    [TearDown]
-    public void DeleteDirectory() => _dir.Delete(true);
+    public void CreateDirectory() => _dir = IsolatedTestDirectoryAttribute.ForCurrentTest();
 
     private FileInfo Save(MinimalXlsxBuilder builder, string name = "Book.xlsx") =>
         builder.Save(Path.Join(_dir.FullName, name));

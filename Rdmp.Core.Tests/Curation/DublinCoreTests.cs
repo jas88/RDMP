@@ -32,7 +32,7 @@ internal class DublinCoreTests
             Subject = "Interesting, PayAttention, HighPriority, Omg"
         };
 
-        var f = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, "dublinTest.xml"));
+        var f = new FileInfo(Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "dublinTest.xml"));
 
         using (var fw = f.OpenWrite())
         {
@@ -127,7 +127,7 @@ internal class DublinCoreTests
   </dc:format>
 </metadata>";
 
-        var fi = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, "dublinTestReading.xml"));
+        var fi = new FileInfo(Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "dublinTestReading.xml"));
         File.WriteAllText(fi.FullName, xml);
 
         var doc = XDocument.Load(fi.FullName);
@@ -178,7 +178,7 @@ internal class DublinCoreTests
             Subject = "Interesting, PayAttention, HighPriority, Omg"
         };
 
-        var fi = new FileInfo(Path.Combine(TestContext.CurrentContext.WorkDirectory, "dublin.xml"));
+        var fi = new FileInfo(Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "dublin.xml"));
 
         using (var outStream = fi.OpenWrite())
         {

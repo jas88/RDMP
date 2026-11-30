@@ -8,6 +8,7 @@ using System;
 using System.IO;
 using NUnit.Framework;
 using Rdmp.Core.ReusableLibraryCode.Settings;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.ReusableCodeTests;
 
@@ -23,15 +24,8 @@ public class SharedUserSettingsTests
     [SetUp]
     public void SetUp()
     {
-        _folder = Path.Join(TestContext.CurrentContext.WorkDirectory,
-            $"{nameof(SharedUserSettingsTests)}_{Guid.NewGuid():N}");
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        if (Directory.Exists(_folder))
-            Directory.Delete(_folder, true);
+        // a folder that does not exist yet, because the settings have to create it
+        _folder = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "SharedSettings");
     }
 
     [Test]

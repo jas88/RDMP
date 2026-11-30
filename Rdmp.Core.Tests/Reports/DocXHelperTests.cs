@@ -11,6 +11,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using NUnit.Framework;
 using Rdmp.Core.Icons;
 using Rdmp.Core.Reports;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.Reports;
 
@@ -26,14 +27,7 @@ internal class DocXHelperTests : DocXHelper
 
     [SetUp]
     public void SetUp() =>
-        _path = Path.Join(TestContext.CurrentContext.WorkDirectory, $"DocXHelperTests_{Guid.NewGuid():N}.docx");
-
-    [TearDown]
-    public void TearDown()
-    {
-        if (File.Exists(_path))
-            File.Delete(_path);
-    }
+        _path = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "DocXHelperTests.docx");
 
     [Test]
     public void AllHelpers_ProduceValidDocumentWithExpectedContent()
@@ -311,17 +305,11 @@ internal class DocXHelperTests : DocXHelper
     public void Document_CanBeWrittenWithNonDocxExtension()
     {
         var docPath = Path.ChangeExtension(_path, ".doc");
-        try
-        {
-            using (var document = GetNewDocFile(new FileInfo(docPath)))
-                InsertParagraph(document, "hello");
 
-            Assert.That(DocXContents.Read(docPath).Paragraphs, Is.EqualTo(new[] { "hello" }));
-        }
-        finally
-        {
-            File.Delete(docPath);
-        }
+        using (var document = GetNewDocFile(new FileInfo(docPath)))
+            InsertParagraph(document, "hello");
+
+        Assert.That(DocXContents.Read(docPath).Paragraphs, Is.EqualTo(new[] { "hello" }));
     }
 
     [Test]

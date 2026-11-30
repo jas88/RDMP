@@ -6,7 +6,6 @@
 
 using System;
 using System.Data;
-using System.IO;
 using NUnit.Framework;
 using Rdmp.Core.Curation.Data;
 using Rdmp.Core.DataExport.Data;
@@ -40,8 +39,7 @@ internal class ExecuteFullExtractionToDatabaseMSSqlDisposeTests : UnitTests
         var results = new CumulativeExtractionResults(Repository, config, sds.ExtractableDataSet, "SELECT 1");
         var project = (Project)config.Project;
         project.ProjectNumber = 1234;
-        project.ExtractionDirectory = Directory.CreateDirectory(Path.Join(TestContext.CurrentContext.WorkDirectory,
-            nameof(ExecuteFullExtractionToDatabaseMSSqlDisposeTests))).FullName;
+        project.ExtractionDirectory = IsolatedDirectory.FullName;
         project.SaveToDatabase();
 
         var request = new ExtractDatasetCommand(config, new ExtractableDatasetBundle(sds.ExtractableDataSet))

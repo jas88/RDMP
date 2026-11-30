@@ -13,6 +13,7 @@ using Rdmp.Core.Caching.Layouts;
 using Rdmp.Core.Caching.Pipeline.Destinations;
 using Rdmp.Core.Curation.Data.DataLoad;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.Caching.Unit;
 
@@ -35,7 +36,7 @@ internal class ZipTests
     [Test]
     public void CreateAndUpdateZip()
     {
-        var _dir = TestContext.CurrentContext.WorkDirectory;
+        var _dir = IsolatedTestDirectoryAttribute.ForCurrentTest().FullName;
         var _zt = new ZipTestLayout(new DirectoryInfo(_dir), "yyyy-MM-dd", CacheArchiveType.Zip,
             CacheFileGranularity.Hour, new NoSubdirectoriesCachePathResolver());
         var _listener = ThrowImmediatelyDataLoadEventListener.Quiet;
@@ -44,7 +45,6 @@ internal class ZipTests
         var files = new List<FileInfo>();
 
         // First create a zip file with one item in
-        File.Delete(targetzip.FullName);
         files.Add(new FileInfo(Path.Combine(_dir, Path.GetRandomFileName())));
         using (var sw = new StreamWriter(files[0].FullName))
         {
@@ -76,8 +76,5 @@ internal class ZipTests
         {
             Assert.That(zip.Entries, Has.Count.EqualTo(2));
         }
-
-        files.ForEach(static s => File.Delete(s.FullName));
-        File.Delete(targetzip.FullName);
     }
 }

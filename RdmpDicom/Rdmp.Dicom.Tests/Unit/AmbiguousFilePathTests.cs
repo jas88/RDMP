@@ -13,6 +13,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using NUnit.Framework.Legacy;
+using Tests.Common;
 
 namespace Rdmp.Dicom.Tests.Unit;
 
@@ -37,59 +38,39 @@ public class AmbiguousFilePathTests
     [Test]
     public void GetDatasetFromFileTest()
     {
-        FileInfo f = new(Path.Combine(TestContext.CurrentContext.WorkDirectory, "test.dcm"));
+        FileInfo f = new(Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "test.dcm"));
         File.Copy(
           Path.Combine(TestContext.CurrentContext.TestDirectory, "TestData", "IM-0001-0013.dcm"),
           f.FullName, true);
 
-        try
-        {
-            var a = new AmbiguousFilePath(f.FullName);
-            var ds = a.GetDataset().Single().Item2;
-    
-            Assert.That(ds.Dataset.GetValue<string>(DicomTag.SOPInstanceUID, 0), Is.Not.Null);    
-        }
-        finally
-        {
-                f.Delete();
-        }
+        var a = new AmbiguousFilePath(f.FullName);
+        var ds = a.GetDataset().Single().Item2;
+
+        Assert.That(ds.Dataset.GetValue<string>(DicomTag.SOPInstanceUID, 0), Is.Not.Null);
     }
 
     [Test]
     public void GetDatasetFromZipFileTest()
     {
-        FileInfo fzip = new(Path.Combine(TestContext.CurrentContext.WorkDirectory, "omgzip.zip"));
-
-        if (fzip.Exists)
-            fzip.Delete();
+        FileInfo fzip = new(Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "omgzip.zip"));
 
         using (var z = ZipFile.Open(fzip.FullName, ZipArchiveMode.Create))
         {
             z.CreateEntryFromFile(Path.Combine(TestContext.CurrentContext.TestDirectory, "TestData", "IM-0001-0013.dcm"), "test.dcm");
         }
 
-        try
-        {
-            Assert.Throws<AmbiguousFilePathResolutionException>(() => _ = new AmbiguousFilePath(Path.Combine(TestContext.CurrentContext.WorkDirectory, "omgzip.zip!lol")).GetDataset().ToList());
+        Assert.Throws<AmbiguousFilePathResolutionException>(() => _ = new AmbiguousFilePath($"{fzip.FullName}!lol").GetDataset().ToList());
 
-            var a = new AmbiguousFilePath(Path.Combine(TestContext.CurrentContext.WorkDirectory, "omgzip.zip!test.dcm"));
-            var ds = a.GetDataset().Single().Item2;
+        var a = new AmbiguousFilePath($"{fzip.FullName}!test.dcm");
+        var ds = a.GetDataset().Single().Item2;
 
-            Assert.That(ds.Dataset.GetValue<string>(DicomTag.SOPInstanceUID, 0), Is.Not.Null);
-        }
-        finally
-        {
-            fzip.Delete();
-        }
+        Assert.That(ds.Dataset.GetValue<string>(DicomTag.SOPInstanceUID, 0), Is.Not.Null);
     }
 
     [Test]
     public void GetDatasetFromZipFile_WithPooling_Test()
     {
-        FileInfo fzip = new(Path.Combine(TestContext.CurrentContext.WorkDirectory, "omgzip.zip"));
-
-        if (fzip.Exists)
-            fzip.Delete();
+        FileInfo fzip = new(Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "omgzip.zip"));
 
         var bytes = File.ReadAllBytes(Path.Combine(TestContext.CurrentContext.TestDirectory, "TestData", "IM-0001-0024.dcm"));
 
@@ -106,7 +87,7 @@ public class AmbiguousFilePathTests
         sw.Start();
 
         //we want to read one out of the middle
-        var a = new AmbiguousFilePath(Path.Combine(TestContext.CurrentContext.WorkDirectory, "omgzip.zip!test750.dcm"));
+        var a = new AmbiguousFilePath($"{fzip.FullName}!test750.dcm");
         a.GetDataset();
 
         Console.WriteLine($"No Caching:{sw.ElapsedMilliseconds}ms");
@@ -115,16 +96,15 @@ public class AmbiguousFilePathTests
     [Test]
     public void TestZipEntry_Exists()
     {
-        var zipFile = new FileInfo(Path.Combine(TestContext.CurrentContext.WorkDirectory, "my.zip"));
-        var rootDir = Directory.CreateDirectory(Path.Combine(TestContext.CurrentContext.WorkDirectory, nameof(TestZipEntry_Exists)));
+        var dir = IsolatedTestDirectoryAttribute.ForCurrentTest();
+        var zipFile = new FileInfo(Path.Combine(dir.FullName, "my.zip"));
+        var rootDir = dir.CreateSubdirectory(nameof(TestZipEntry_Exists));
         var subDirectory = rootDir.CreateSubdirectory("subdir");
         var sourceFile = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, @"TestData/IM-0001-0013.dcm"));
 
         sourceFile.CopyTo(Path.Combine(rootDir.FullName, "file1.dcm"), true);
         sourceFile.CopyTo(Path.Combine(subDirectory.FullName, "file2.dcm"), true);
 
-        if (zipFile.Exists)
-            zipFile.Delete();
         ZipFile.CreateFromDirectory(rootDir.FullName, zipFile.FullName);
         FileAssert.Exists(zipFile.FullName);
 

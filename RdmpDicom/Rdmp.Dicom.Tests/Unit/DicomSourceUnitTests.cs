@@ -18,6 +18,7 @@ using Rdmp.Dicom.PipelineComponents.DicomSources;
 using Rdmp.Dicom.PipelineComponents.DicomSources.Worklists;
 using Rdmp.Core.ReusableLibraryCode.Progress;
 using System.Data;
+using Tests.Common;
 
 namespace Rdmp.Dicom.Tests.Unit;
 
@@ -78,12 +79,10 @@ public sealed class DicomSourceUnitTests
     [Test]
     public void AssembleDataTableFromFileArchive()
     {
-        var zip = Path.Combine(TestContext.CurrentContext.TestDirectory, "TestData.zip");
+        var isolated = IsolatedTestDirectoryAttribute.ForCurrentTest().FullName;
+        var zip = Path.Combine(isolated, "TestData.zip");
         var dir = Path.Combine(TestContext.CurrentContext.TestDirectory, "TestData");
-        var txt = Path.Combine(TestContext.CurrentContext.TestDirectory, "TestData.txt");
-
-        if (File.Exists(zip))
-            File.Delete(zip);
+        var txt = Path.Combine(isolated, "TestData.txt");
 
         ZipFile.CreateFromDirectory(dir, zip);
 
@@ -118,7 +117,7 @@ public sealed class DicomSourceUnitTests
         var file1 = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, "TestData/FileWithLotsOfTags.dcm"));
         var file2 = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, "TestData/IM-0001-0013.dcm"));
 
-        var controlFile = new FileInfo(Path.Combine(TestContext.CurrentContext.TestDirectory, "list.txt"));
+        var controlFile = new FileInfo(Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "list.txt"));
         File.WriteAllText(controlFile.FullName, file1.FullName + Environment.NewLine + file2.FullName);
 
         var source = new DicomFileCollectionSource { FilenameField = "RelativeFileArchiveURI" };
@@ -172,7 +171,7 @@ public sealed class DicomSourceUnitTests
 
         var source = new DicomFileCollectionSource();
 
-        var file = Path.Combine(TestContext.CurrentContext.WorkDirectory, "me.xml");
+        var file = Path.Combine(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "me.xml");
 
         //no elevation to start with
         Assert.That(source.LoadElevationRequestsFile(), Is.Null);
