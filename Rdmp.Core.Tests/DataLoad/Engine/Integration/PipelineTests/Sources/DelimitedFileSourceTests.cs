@@ -17,6 +17,7 @@ using Rdmp.Core.DataLoad.Engine.Job;
 using Rdmp.Core.DataLoad.Modules.DataFlowSources;
 using Rdmp.Core.DataLoad.Modules.Exceptions;
 using Rdmp.Core.ReusableLibraryCode.Progress;
+using Tests.Common;
 
 namespace Rdmp.Core.Tests.DataLoad.Engine.Integration.PipelineTests.Sources;
 
@@ -28,10 +29,7 @@ public class DelimitedFileSourceTests
     [SetUp]
     public void SetUp()
     {
-        filename = Path.Combine(TestContext.CurrentContext.TestDirectory, "DelimitedFileSourceTests.txt");
-
-        if (File.Exists(filename))
-            File.Delete(filename);
+        filename = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "DelimitedFileSourceTests.txt");
 
         var sb = new StringBuilder();
 
@@ -158,9 +156,6 @@ public class DelimitedFileSourceTests
     [Test]
     public void TestIgnoreQuotes()
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
 
         sb.AppendLine("Number,Field");
@@ -196,9 +191,6 @@ public class DelimitedFileSourceTests
     [TestCase(BadDataHandlingStrategy.ThrowException)]
     public void BadDataTestExtraColumns(BadDataHandlingStrategy strategy)
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
         sb.AppendLine("CHI,StudyID,Date");
         sb.AppendLine("0101010101,5,2001-01-05");
@@ -258,9 +250,6 @@ public class DelimitedFileSourceTests
     [Test]
     public void DelimitedFlatFileDataFlowSource_ProperQuoteEscaping()
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
         sb.AppendLine("CHI,Name,SomeInterestingFacts,Date");
         sb.AppendLine("0101010101,Dave,Dave is over 1000 years old,2001-01-05");
@@ -302,9 +291,6 @@ public class DelimitedFileSourceTests
     [Test]
     public void DelimitedFlatFileDataFlowSource_LoadDataWithQuotesInMiddle_IgnoreBadReads()
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
         sb.AppendLine("CHI,Name,SomeInterestingFacts,Date");
         sb.AppendLine("0101010101,Dave,Dave is over 1000 years old,2001-01-05");
@@ -350,9 +336,6 @@ public class DelimitedFileSourceTests
     [Test]
     public void DelimitedFlatFileDataFlowSource_TrashFile_IgnoreBadReads()
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
         sb.AppendLine("CHI,Name,SomeInterestingFacts,Date");
         sb.AppendLine("0101010101,Dave,Dave is over 1000 years old,2001-01-05");
@@ -388,9 +371,6 @@ public class DelimitedFileSourceTests
     [Test]
     public void DelimitedFlatFileDataFlowSource_LoadDataWithQuotesInMiddle_WithMultiLineRecords()
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
         sb.AppendLine("CHI,Name,SomeInterestingFacts,Date");
         sb.AppendLine("0101010101,Dave,Dave is over 1000 years old,2001-01-05");
@@ -430,9 +410,6 @@ old"",2001-01-05");
     [TestCase(BadDataHandlingStrategy.ThrowException)]
     public void BadDataTestExtraColumns_ErrorIsOnLastLine(BadDataHandlingStrategy strategy)
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
 
         sb.AppendLine("CHI,StudyID,Date");
@@ -493,9 +470,6 @@ old"",2001-01-05");
     [Test]
     public void NewLinesInConstantString_EscapedCorrectly()
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
         sb.AppendLine("CHI,StudyID,Date");
         sb.AppendLine(@"0101010101,""5
@@ -535,9 +509,6 @@ old"",2001-01-05");
     [TestCase(BadDataHandlingStrategy.IgnoreRows)]
     public void NewLinesInConstantString_NotEscaped(BadDataHandlingStrategy strategy)
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
         sb.AppendLine("CHI,StudyID,Date");
         sb.AppendLine(@"0101010101,5
@@ -600,9 +571,6 @@ old"",2001-01-05");
     [Test]
     public void OverrideHeadersAndTab()
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
         sb.AppendLine("0101010101\t5\t2001-01-05");
         sb.AppendLine("0101010101\t5\t2001-01-05");
@@ -634,16 +602,11 @@ old"",2001-01-05");
         });
 
         source.Dispose(new ThrowImmediatelyDataLoadJob(), null);
-
-        File.Delete(filename);
     }
 
     [Test]
     public void Test_IgnoreColumns()
     {
-        if (File.Exists(filename))
-            File.Delete(filename);
-
         var sb = new StringBuilder();
         sb.AppendLine("0101010101\t5\t2001-01-05\tomg\t");
         sb.AppendLine("0101010101\t5\t2001-01-05\tomg2\t");
@@ -674,8 +637,6 @@ old"",2001-01-05");
         });
 
         source.Dispose(new ThrowImmediatelyDataLoadJob(), null);
-
-        File.Delete(filename);
     }
 
     [TestCase("Fish In Barrel", "FishInBarrel")]
@@ -697,7 +658,7 @@ old"",2001-01-05");
     [Test]
     public void Test_ScientificNotation_StronglyTyped()
     {
-        var f = Path.Combine(TestContext.CurrentContext.WorkDirectory, "meee.csv");
+        var f = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "meee.csv");
 
         var sb = new StringBuilder();
 
@@ -739,6 +700,7 @@ old"",2001-01-05");
 
         dt = source.GetChunk(ThrowImmediatelyDataLoadEventListener.Quiet, new GracefulCancellationToken());
         Assert.That(dt, Is.Null);
+        source.Dispose(ThrowImmediatelyDataLoadEventListener.Quiet, null);
     }
 
     /// <summary>
@@ -747,7 +709,7 @@ old"",2001-01-05");
     [Test]
     public void Test_IgnoreQuotes()
     {
-        var f = Path.Combine(TestContext.CurrentContext.WorkDirectory, "talk.csv");
+        var f = Path.Join(IsolatedTestDirectoryAttribute.ForCurrentTest().FullName, "talk.csv");
 
         File.WriteAllText(f, @"Field1,Field2
 1,Watch out guys its Billie ""The Killer"" Cole
