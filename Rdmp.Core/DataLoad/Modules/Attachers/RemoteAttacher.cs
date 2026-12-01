@@ -243,9 +243,11 @@ public class RemoteAttacher : Attacher, IPluginAttacher
             column = RawTableDateColumn;
         }
 
-        var rawSyntax = _dbInfo.Server.GetQuerySyntaxHelper();
-        column = GetColumnSql(_dbInfo.ExpectTable(table), column);
-        var maxDateSql = $"SELECT MAX({column}) FROM {rawSyntax.EnsureWrapped(table)} {SqlHistoricalDataFilter(job.LoadMetadata, _dbInfo.Server.DatabaseType, column)}";
+        // The table is qualified with the database, because not every connection has a default one: Oracle's is the
+        // user logged in as, so an unqualified table name there is looked for in that user's own schema
+        var rawTable = _dbInfo.ExpectTable(table);
+        column = GetColumnSql(rawTable, column);
+        var maxDateSql = $"SELECT MAX({column}) FROM {rawTable.GetFullyQualifiedName()} {SqlHistoricalDataFilter(job.LoadMetadata, _dbInfo.Server.DatabaseType, column)}";
 
         using var con = _dbInfo.Server.GetConnection();
         using var dt = new DataTable();

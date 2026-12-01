@@ -38,11 +38,14 @@ public class All
 
     /// <summary>
     /// <see cref="TestCaseSourceAttribute"/> for tests that host an RDMP logging or DQE database on the test server.
-    /// Returns the configured DBMS except PostgreSQL: the logging and DQE code (LogManager, DataLoadInfo,
-    /// TableRepository) issues unquoted mixed-case identifiers and @@IDENTITY, which PostgreSQL does not support.
+    /// Returns the configured DBMS except PostgreSQL and Oracle, where RDMP cannot host them. The logging and DQE
+    /// code (LogManager, DataLoadInfo, TableRepository) issues unquoted mixed-case identifiers and @@IDENTITY, which
+    /// PostgreSQL does not support. Oracle has no @@IDENTITY either, and creating the databases there fails with
+    /// ORA-00922: the creation scripts of the logging and DQE patchers are several statements separated by
+    /// semicolons with no GO between them, so they reach Oracle as one command, which it does not accept.
     /// </summary>
     public static DatabaseType[] PlatformDatabaseTypes =>
-        DatabaseTypes.Where(static t => t != DatabaseType.PostgreSql).ToArray();
+        DatabaseTypes.Where(static t => t is not (DatabaseType.PostgreSql or DatabaseType.Oracle)).ToArray();
 
     /// <summary>
     /// <see cref="PlatformDatabaseTypes"/> with both permutations of true/false, for signature (DatabaseType,bool)

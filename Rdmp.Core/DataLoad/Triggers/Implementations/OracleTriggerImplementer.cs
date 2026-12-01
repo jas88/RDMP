@@ -5,10 +5,14 @@
 // You should have received a copy of the GNU General Public License along with RDMP. If not, see <https://www.gnu.org/licenses/>.
 
 using System;
+using System.Collections.Generic;
+using System.Data.Common;
+using System.Globalization;
 using System.Linq;
 using FAnsi.Discovery;
 using FAnsi.Discovery.QuerySyntax;
 using Oracle.ManagedDataAccess.Client;
+using Rdmp.Core.DataLoad.Triggers.Exceptions;
 using Rdmp.Core.ReusableLibraryCode.Checks;
 using Rdmp.Core.ReusableLibraryCode.Exceptions;
 using Rdmp.Core.ReusableLibraryCode.Settings;
@@ -28,17 +32,32 @@ internal class OracleTriggerImplementer : MySqlTriggerImplementer
     {
         var creationSql = base.CreateTrigger(notifier);
 
-        var sql = $@"CREATE OR REPLACE TRIGGER {GetTriggerName()}
+        var owner = GetTableOwner();
+        var name = GetTriggerRuntimeName();
+
+        // The trigger is created in the schema of the table, not of the user logged in as. A trigger runs with the
+        // rights its owner holds directly (those held through a role such as DBA do not count), so one owned by
+        // another user could only write to the archive table if that user had been granted INSERT on it by name.
+        // The body is a PL/SQL block, which must end with a semicolon.
+        // Get either wrong and Oracle still creates the trigger, but with a compilation error, and every UPDATE of
+        // the table then fails with ORA-04098
+        var sql = $@"CREATE OR REPLACE TRIGGER {Qualify(owner, name)}
 BEFORE UPDATE ON {_table.GetFullyQualifiedName()}
 FOR EACH ROW
-{CreateTriggerBody()}";
+{CreateTriggerBody()};";
 
         using var con = _server.GetConnection();
         con.Open();
 
-        using var cmd = _server.GetCommand(sql, con);
-        cmd.CommandTimeout = UserSettings.ArchiveTriggerTimeout;
-        cmd.ExecuteNonQuery();
+        ExecuteNonQuery(sql, con);
+
+        ThrowIfTriggerDidNotCompile(con, owner, name, sql);
+
+        // RDMP used to create the trigger in the schema of the user logged in as. One left there was not replaced by
+        // the statement above, and the table would have two triggers, both writing to the archive. It is only
+        // dropped now that the new trigger is known to compile, so that a failure does not take a working one away
+        foreach (var otherOwner in GetTriggerOwners(con).Where(o => !o.Equals(owner, StringComparison.Ordinal)))
+            ExecuteNonQuery($"DROP TRIGGER {Qualify(otherOwner, name)}", con);
 
         return creationSql;
     }
@@ -53,11 +72,24 @@ FOR EACH ROW
             using var con = _server.GetConnection();
             con.Open();
 
-            using var cmd = _server.GetCommand($"DROP TRIGGER {GetTriggerName()}", con);
-            cmd.CommandTimeout = UserSettings.ArchiveTriggerTimeout;
-            cmd.ExecuteNonQuery();
+            var name = GetTriggerRuntimeName();
+            var owners = GetTriggerOwners(con);
 
-            thingsThatWorkedDroppingTrigger = $"Dropped trigger {GetTriggerName()}";
+            if (owners.Count == 0)
+            {
+                problemsDroppingTrigger +=
+                    $"Failed to drop Trigger:{name} does not exist on {_table.GetFullyQualifiedName()}{Environment.NewLine}";
+                return;
+            }
+
+            // set after every drop, so that the triggers already dropped are still reported if a later drop fails
+            var dropped = new List<string>();
+            foreach (var owner in owners)
+            {
+                ExecuteNonQuery($"DROP TRIGGER {Qualify(owner, name)}", con);
+                dropped.Add($"Dropped trigger {Qualify(owner, name)}");
+                thingsThatWorkedDroppingTrigger = string.Join(Environment.NewLine, dropped);
+            }
         }
         catch (Exception exception)
         {
@@ -79,6 +111,99 @@ FOR EACH ROW
         return triggerName;
     }
 
+    /// <summary>
+    /// The name of the trigger as Oracle's data dictionary holds it
+    /// </summary>
+    private string GetTriggerRuntimeName() => GetTriggerName().ToUpperInvariant();
+
+    /// <summary>
+    /// The schema (user) which owns the table: what FAnsi calls its database
+    /// </summary>
+    private string GetTableOwner() => _table.Database.GetRuntimeName();
+
+    private static string Qualify(string owner, string name) => $"\"{owner}\".\"{name}\"";
+
+    private void ExecuteNonQuery(string sql, DbConnection con)
+    {
+        using var cmd = _server.GetCommand(sql, con);
+        cmd.CommandTimeout = UserSettings.ArchiveTriggerTimeout;
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Returns a query for <paramref name="select"/> from all_triggers (as t), for the triggers of the expected name
+    /// on the table. A trigger name is only unique within its owner's schema, so the name alone could find the
+    /// trigger of a table of the same name in another schema. The owner of the trigger is deliberately not part of
+    /// the search: see <see cref="CreateTrigger"/>.
+    /// </summary>
+    private DbCommand GetTriggerQuery(string select, DbConnection con, string andWhere = "")
+    {
+        // Parameters are bound by position, so they are added in the order the query uses them
+        var cmd = _server.GetCommand(
+            $"{select} from all_triggers t where t.trigger_name = :triggerName and t.table_owner = :tableOwner and t.table_name = :tableName{andWhere}",
+            con);
+        cmd.CommandTimeout = UserSettings.ArchiveTriggerTimeout;
+        _server.AddParameterWithValueToCommand(":triggerName", cmd, GetTriggerRuntimeName());
+        _server.AddParameterWithValueToCommand(":tableOwner", cmd, GetTableOwner());
+        _server.AddParameterWithValueToCommand(":tableName", cmd, _table.GetRuntimeName());
+        return cmd;
+    }
+
+    private List<string> GetTriggerOwners(DbConnection con)
+    {
+        var owners = new List<string>();
+
+        using var cmd = GetTriggerQuery("select t.owner", con);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            owners.Add(r.GetValue(0).ToString());
+
+        return owners;
+    }
+
+    /// <summary>
+    /// Oracle creates a trigger whose body does not compile without reporting an error, and the trigger then fails
+    /// every UPDATE of its table with ORA-04098, which does not say what is wrong with it. This asks for the
+    /// compilation errors straight after creating the trigger and throws if there are any.
+    /// </summary>
+    private void ThrowIfTriggerDidNotCompile(DbConnection con, string owner, string name, string sql)
+    {
+        var invalid = false;
+        var errors = new List<string>();
+
+        // Parameters are bound by position, so they are added in the order the query uses them
+        using (var cmd = _server.GetCommand(
+                   @"select o.status, e.line, e.position, e.text
+from all_objects o
+left join all_errors e on e.owner = o.owner and e.name = o.object_name and e.type = o.object_type and e.attribute = 'ERROR'
+where o.owner = :triggerOwner and o.object_name = :triggerName and o.object_type = 'TRIGGER'
+order by e.sequence", con))
+        {
+            cmd.CommandTimeout = UserSettings.ArchiveTriggerTimeout;
+            _server.AddParameterWithValueToCommand(":triggerOwner", cmd, owner);
+            _server.AddParameterWithValueToCommand(":triggerName", cmd, name);
+
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                invalid |= "INVALID".Equals(r.GetValue(0).ToString(), StringComparison.OrdinalIgnoreCase);
+
+                if (!r.IsDBNull(3))
+                    errors.Add($"line {r.GetValue(1)}, position {r.GetValue(2)}: {r.GetValue(3).ToString()?.Trim()}");
+            }
+        }
+
+        if (!invalid && errors.Count == 0)
+            return;
+
+        var problem = errors.Count == 0
+            ? "Oracle marked it invalid but lists no compilation errors for it in ALL_ERRORS"
+            : string.Join(Environment.NewLine, errors);
+
+        throw new TriggerException(
+            $"Trigger {Qualify(owner, name)} on {_table.GetFullyQualifiedName()} was created but did not compile, so every UPDATE of the table will fail (ORA-04098) until it is recreated or dropped:{Environment.NewLine}{problem}{Environment.NewLine}The SQL of the trigger was:{Environment.NewLine}{sql}");
+    }
+
     public override TriggerStatus GetTriggerStatus()
     {
         try
@@ -86,22 +211,26 @@ FOR EACH ROW
             using var con = _server.GetConnection();
             con.Open();
 
-            using var cmd = _server.GetCommand(
-                $"select status from all_triggers where trigger_name = UPPER('{GetTriggerName()}')", con);
+            // A trigger which did not compile is still listed as enabled, but cannot run. One which Oracle has only
+            // marked invalid (e.g. because its table has since been altered) is recompiled when it next fires, and
+            // has no errors listed until that fails, so that alone is not treated as broken
+            using var cmd = GetTriggerQuery(
+                "select t.status, (select count(*) from all_errors e where e.owner = t.owner and e.name = t.trigger_name and e.type = 'TRIGGER' and e.attribute = 'ERROR')",
+                con);
             using var r = cmd.ExecuteReader();
 
-            if (r.Read())
+            var found = false;
+            while (r.Read())
             {
-                var status = r["status"].ToString();
-                return status switch
-                {
-                    "ENABLED" => TriggerStatus.Enabled,
-                    "DISABLED" => TriggerStatus.Disabled,
-                    _ => TriggerStatus.Disabled // Treat invalid/broken triggers as disabled
-                };
+                found = true;
+
+                // Treat broken triggers as disabled
+                if (!"ENABLED".Equals(r.GetValue(0).ToString(), StringComparison.Ordinal) ||
+                    Convert.ToInt32(r.GetValue(1), CultureInfo.InvariantCulture) > 0)
+                    return TriggerStatus.Disabled;
             }
 
-            return TriggerStatus.Missing;
+            return found ? TriggerStatus.Enabled : TriggerStatus.Missing;
         }
         catch (Exception)
         {
@@ -117,11 +246,9 @@ FOR EACH ROW
             using var con = _server.GetConnection();
             con.Open();
 
-            using var cmd =
-                _server.GetCommand(
-                    $"select trigger_body from all_triggers where trigger_name = UPPER('{GetTriggerName()}') AND status = 'ENABLED'", con);
+            using var cmd = GetTriggerQuery("select t.trigger_body", con, " and t.status = 'ENABLED'");
             ((OracleCommand)cmd).InitialLONGFetchSize = -1;
-            var r = cmd.ExecuteReader();
+            using var r = cmd.ExecuteReader();
 
             while (r.Read())
                 return (string)r["trigger_body"];

@@ -53,6 +53,8 @@ internal class ExecuteCommandAlterTableMakeDistinctTests : DatabaseTests
 
         var ex = Assert.Throws<Exception>(() => cmd.Execute());
 
-        Assert.That(ex.Message, Is.EqualTo("Table 'MyTable' has primary key columns so cannot contain duplication"));
+        // the table is named as the DBMS knows it, which for Oracle is in upper case
+        Assert.That(ex.Message,
+            Is.EqualTo($"Table '{tbl.GetRuntimeName()}' has primary key columns so cannot contain duplication"));
     }
 }
