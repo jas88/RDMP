@@ -19,8 +19,8 @@ namespace Rdmp.Core.Curation.Data.Serialization.SystemTextJson;
 /// instead of full object graphs, allowing objects to be resolved from the database.
 /// </summary>
 /// <remarks>
-/// This is the System.Text.Json equivalent of <see cref="DatabaseEntityJsonConverter"/>.
-/// Provides identical functionality for AOT compatibility.
+/// Writes what the Newtonsoft.Json converter of the same name wrote in RDMP 9.0.1 and earlier, an object with the single
+/// property PersistenceString, so that those versions can read it.
 /// </remarks>
 public class DatabaseEntityJsonConverter : JsonConverter<IMapsDirectlyToDatabaseTable>
 {
@@ -49,9 +49,8 @@ public class DatabaseEntityJsonConverter : JsonConverter<IMapsDirectlyToDatabase
             return;
         }
 
+        // PersistenceString has to be the only property: RDMP 9.0.1 and earlier reject a pointer that has any other
         writer.WriteStartObject();
-        // Write the actual concrete type name so we can deserialize interfaces/base classes correctly
-        writer.WriteString("$type", value.GetType().Name);
         writer.WriteString("PersistenceString", _shareManager.GetPersistenceString(value));
         writer.WriteEndObject();
     }
@@ -95,8 +94,8 @@ public class DatabaseEntityJsonConverter : JsonConverter<IMapsDirectlyToDatabase
             switch (propertyName)
             {
                 case "$type":
-                    // $type is written for compatibility but not needed for deserialization
-                    // since PersistenceString contains the full type information
+                    // development builds wrote the name of the class here between December 2025 and the 9.0.2 release.
+                    // It is not needed: PersistenceString says what the class is
                     reader.Skip();
                     break;
                 case "PersistenceString":

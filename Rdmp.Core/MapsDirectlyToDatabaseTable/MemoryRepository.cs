@@ -267,6 +267,12 @@ public class MemoryRepository : IRepository
         {
             prop.SetValue(toCreate, strVal != null ? Enum.Parse(type, strVal) : Enum.ToObject(type, val));
         }
+        else if (type == typeof(Uri) && strVal != null)
+        {
+            // a Uri arrives as a string when the values came out of a share definition, and Convert.ChangeType cannot make
+            // a Uri.  A blank string is no URL, as it is when a database repository reads one
+            prop.SetValue(toCreate, string.IsNullOrWhiteSpace(strVal) ? null : new Uri(strVal));
+        }
         else
             prop.SetValue(toCreate, Convert.ChangeType(val, type));
     }

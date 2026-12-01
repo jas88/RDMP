@@ -19,7 +19,7 @@ namespace Rdmp.Core.Curation.Data.Serialization.SystemTextJson;
 /// Finds a compatible constructor based on provided constructor objects and populates remaining properties from JSON.
 /// </summary>
 /// <remarks>
-/// This is the System.Text.Json equivalent of <see cref="PickAnyConstructorJsonConverter"/>.
+/// Replaces the Newtonsoft.Json converter of the same name that RDMP 9.0.1 and earlier had.
 /// </remarks>
 public class PickAnyConstructorJsonConverter : JsonConverterFactory
 {

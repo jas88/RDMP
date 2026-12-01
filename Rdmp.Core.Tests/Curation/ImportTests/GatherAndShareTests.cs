@@ -194,4 +194,42 @@ public class GatherAndShareTests : UnitTests
         set.DeleteInDatabase();
         cata.DeleteInDatabase();
     }
+
+    /// <summary>
+    /// A share definition holds a Uri as a string.  The import used to fail on the first URL of a Catalogue when the
+    /// repository is a <see cref="Rdmp.Core.MapsDirectlyToDatabaseTable.MemoryRepository"/> (which includes the YAML one)
+    /// with "Invalid cast from 'System.String' to 'System.Uri'"
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public void GatherAndShare_CatalogueWithUrls_Test(bool goViaJson)
+    {
+        var catalogue = new Catalogue(Repository, "CatalogueWithUrls")
+        {
+            Detail_Page_URL = new Uri("https://example.org/detail?a=1&b=2"),
+            Source_URL = new Uri("ftp://example.org/source/")
+        };
+        catalogue.SaveToDatabase();
+
+        var shareManager = new ShareManager(RepositoryLocator);
+        var definitions = Gatherer.GatherDependencies(catalogue).ToShareDefinitionWithChildren(shareManager);
+
+        if (goViaJson)
+            definitions = shareManager.GetShareDefinitionList(
+                JsonConvertExtensions.SerializeObject(definitions, RepositoryLocator));
+
+        //make it look like we never had it in the first place
+        shareManager.GetNewOrExistingExportFor(catalogue).DeleteInDatabase();
+        catalogue.DeleteInDatabase();
+
+        var imported = (Catalogue)shareManager.ImportSharedObject(definitions).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(imported.Name, Is.EqualTo("CatalogueWithUrls"));
+            Assert.That(imported.Detail_Page_URL, Is.EqualTo(new Uri("https://example.org/detail?a=1&b=2")));
+            Assert.That(imported.Source_URL, Is.EqualTo(new Uri("ftp://example.org/source/")));
+            Assert.That(imported.Browse_URL, Is.Null);
+        });
+    }
 }

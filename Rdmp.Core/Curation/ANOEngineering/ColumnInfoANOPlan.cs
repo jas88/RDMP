@@ -82,7 +82,7 @@ public class ColumnInfoANOPlan : ICheckable
         ColumnInfo.IsPrimaryKey;
 
     /// <summary>
-    /// Json deserialization constructor <see cref="PickAnyConstructorJsonConverter"/>
+    /// Json deserialization constructor <see cref="Rdmp.Core.Curation.Data.Serialization.SystemTextJson.PickAnyConstructorJsonConverter"/>
     /// </summary>
     public ColumnInfoANOPlan(ColumnInfo columnInfo)
     {

@@ -51,6 +51,12 @@ public class ForwardEngineerANOCataloguePlanManager : ICheckable, IPickAnyConstr
     private ExtractionInformation[] _allExtractionInformations;
     private CatalogueItem[] _allCatalogueItems;
 
+    /// <summary>
+    /// What is to happen to each column.  Written to JSON before every other property, as it was up to RDMP 9.0.1: those
+    /// versions make a plan for every column as soon as they read <see cref="Catalogue"/>, and then cannot add the plans
+    /// in the file if those come afterwards
+    /// </summary>
+    [JsonPropertyOrder(-1)]
     public Dictionary<ColumnInfo, ColumnInfoANOPlan> Plans { get; set; } = new();
 
     [JsonIgnore] public List<IDilutionOperation> DilutionOperations { get; private set; }
