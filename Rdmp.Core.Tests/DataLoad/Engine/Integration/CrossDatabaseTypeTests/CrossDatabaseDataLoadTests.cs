@@ -287,9 +287,9 @@ MrMurder,2001-01-01,Yella");
 
             Assert.Multiple(() =>
             {
-                Assert.That(tbl.DiscoverColumns().Select(c => c.GetRuntimeName()).Contains(SpecialFieldNames.DataLoadRunID), Is.EqualTo(testCase != TestCase.NoTrigger),
+                Assert.That(tbl.DiscoverColumns().Select(c => c.GetRuntimeName()).Contains(syntax.GetRuntimeName(SpecialFieldNames.DataLoadRunID)), Is.EqualTo(testCase != TestCase.NoTrigger),
                             $"When running with NoTrigger there shouldn't be any additional columns added to table. Test case was {testCase}");
-                Assert.That(tbl.DiscoverColumns().Select(c => c.GetRuntimeName()).Contains(SpecialFieldNames.ValidFrom), Is.EqualTo(testCase != TestCase.NoTrigger),
+                Assert.That(tbl.DiscoverColumns().Select(c => c.GetRuntimeName()).Contains(syntax.GetRuntimeName(SpecialFieldNames.ValidFrom)), Is.EqualTo(testCase != TestCase.NoTrigger),
                     $"When running with NoTrigger there shouldn't be any additional columns added to table. Test case was {testCase}");
             });
         }
