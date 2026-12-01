@@ -18,8 +18,7 @@ namespace Rdmp.Core.Curation.Data.Serialization.SystemTextJson;
 /// with database entity references and constructor injection.
 /// </summary>
 /// <remarks>
-/// This is the System.Text.Json equivalent of <see cref="JsonConvertExtensions"/>.
-/// Provides identical functionality for AOT compatibility using source-generated
+/// <see cref="JsonConvertExtensions"/> calls this class.  It uses the source-generated
 /// <see cref="RdmpJsonSerializerContext"/> combined with runtime converters.
 /// </remarks>
 public static class JsonSerializerExtensions

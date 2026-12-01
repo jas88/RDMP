@@ -359,7 +359,11 @@ internal class DocumentationCrossExaminationTest
         "ConcreteTypes",
 
         // .NET BCL types referenced in comments
-        "TypeInfoResolverChain"
+        "TypeInfoResolverChain",
+
+        // Newtonsoft.Json classes that were removed with the package: the CHANGELOG names them
+        "DictionaryAsArrayResolver",
+        "IgnorableSerializerContractResolver"
     };
 
     #endregion

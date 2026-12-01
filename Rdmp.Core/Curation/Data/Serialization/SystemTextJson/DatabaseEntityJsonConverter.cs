@@ -19,8 +19,8 @@ namespace Rdmp.Core.Curation.Data.Serialization.SystemTextJson;
 /// instead of full object graphs, allowing objects to be resolved from the database.
 /// </summary>
 /// <remarks>
-/// This is the System.Text.Json equivalent of <see cref="DatabaseEntityJsonConverter"/>.
-/// Provides identical functionality for AOT compatibility.
+/// Writes what the Newtonsoft.Json converter of the same name wrote in RDMP 9.0.1 and earlier, an object with the single
+/// property PersistenceString, so that those versions can read it.
 /// </remarks>
 public class DatabaseEntityJsonConverter : JsonConverter<IMapsDirectlyToDatabaseTable>
 {

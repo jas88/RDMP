@@ -11,12 +11,13 @@ using Rdmp.Core.Curation.Data.Serialization.SystemTextJson;
 namespace Rdmp.Core.Curation.Data.Serialization;
 
 /// <summary>
-/// Facilitates the use of <see cref="DatabaseEntityJsonConverter"/> and <see cref="PickAnyConstructorJsonConverter"/>
-/// by delegating to System.Text.Json-based serialization.
+/// Serializes and deserializes objects that point to objects in the RDMP platform databases, such as the
+/// <see cref="ShareDefinition"/>s of a share definition file (.sd) and ANO plans.
 /// </summary>
 /// <remarks>
-/// This class now delegates to System.Text.Json for AOT compatibility.
-/// Maintains backward compatibility with existing code using Newtonsoft.Json API signatures.
+/// The methods call <see cref="JsonSerializerExtensions"/>, which uses System.Text.Json.  The class and its method names date
+/// from RDMP 9.0.1 and earlier, when it called Newtonsoft.Json, and are kept for the code that calls them.  The JSON that
+/// is written can be read by those versions and the JSON that they wrote can be read here.
 /// </remarks>
 public static class JsonConvertExtensions
 {

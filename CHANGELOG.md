@@ -102,6 +102,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - FIX: Cohort compilation (`CohortCompilerRunner`) checked whether its tasks had finished once a second, so each of its up to three phases took at least a second however quick the queries were. It now checks every 50 milliseconds
 - FIX: A cohort compilation task could be seen as crashed before its crash message was set
 - FIX: `DicomTagToCSV` opened each image by the path in the dataset, not the path under `ArchiveRootIfAny`, so relative paths only worked when the archive root was the current directory and images inside zip archives could not be read
+- FIX: Share definition files (`.sd`) and ANO plans written by 9.0.1 and earlier could not be read by builds since 7 December 2025, and those versions could not read the files that such builds wrote. Dictionaries, pointers to database objects and ANO plans are written as 9.0.1 wrote them again, and both ways of writing a dictionary are read. Files saved by a build made between those dates can still be read; 9.0.1 cannot read them
+- FIX: Importing a shared `Catalogue` that has a URL (e.g. `Detail_Page_URL`) or a `SupportingDocument` with a URL failed with "Invalid cast from 'System.String' to 'System.Uri'" when the platform objects are held in memory or in a YAML directory
+- Remove the Newtonsoft.Json dependency. API change for anyone compiling against `Rdmp.Core`: the public classes `DictionaryAsArrayResolver`, `IgnorableSerializerContractResolver` and the `DatabaseEntityJsonConverter` and `PickAnyConstructorJsonConverter` of the namespace `Rdmp.Core.Curation.Data.Serialization` are removed (the System.Text.Json classes of the same two names in `Rdmp.Core.Curation.Data.Serialization.SystemTextJson` remain). `JsonConvertExtensions` is unchanged
 
 ## [9.0.1] - 2025-07-31
 - Improve Right-click performance
