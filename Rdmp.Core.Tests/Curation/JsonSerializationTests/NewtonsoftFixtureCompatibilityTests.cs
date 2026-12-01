@@ -116,6 +116,40 @@ public class NewtonsoftFixtureCompatibilityTests : UnitTests
     }
 
     [Test]
+    public void ShareDefinitionFile_OfCatalogue_WrittenByNewtonsoft_IsImported()
+    {
+        var imported = new ShareManager(RepositoryLocator).ImportSharedObject(ReadFixture("Catalogue.sd")).ToArray();
+
+        Assert.That(imported, Has.Length.EqualTo(3));
+        var catalogue = (Catalogue)imported[0];
+        var chi = (CatalogueItem)imported[1];
+        var dob = (CatalogueItem)imported[2];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(catalogue.Name, Is.EqualTo("NewtonsoftEraCatalogue"));
+            Assert.That(catalogue.Acronym, Is.EqualTo("NEC"));
+            Assert.That(catalogue.Description,
+                Is.EqualTo("Line one\r\nLine \"two\" with a tab\t, a backslash \\ and non-ASCII: caf\u00e9 \u2013 \u00a3"));
+            Assert.That(catalogue.Detail_Page_URL, Is.EqualTo(new Uri("https://example.org/detail?a=1&b=2")));
+            Assert.That(catalogue.Browse_URL, Is.Null);
+            Assert.That(catalogue.Periodicity, Is.EqualTo(Catalogue.CataloguePeriodicity.Monthly));
+            Assert.That(catalogue.DatasetStartDate, Is.EqualTo(new DateTime(2001, 2, 3, 4, 5, 6)));
+            Assert.That(catalogue.IsDeprecated, Is.True);
+            Assert.That(catalogue.IsInternalDataset, Is.False);
+
+            Assert.That(catalogue.CatalogueItems, Is.EquivalentTo(new[] { chi, dob }));
+            Assert.That(chi.Name, Is.EqualTo("chi"));
+            Assert.That(chi.Description, Is.EqualTo("Patient identifier"));
+            Assert.That(chi.Limitations, Is.EqualTo("<none> & 'quoted'"));
+            Assert.That(chi.Catalogue_ID, Is.EqualTo(catalogue.ID));
+            Assert.That(dob.Name, Is.EqualTo("dob"));
+            Assert.That(dob.Periodicity, Is.EqualTo(Catalogue.CataloguePeriodicity.Yearly));
+            Assert.That(dob.Catalogue_ID, Is.EqualTo(catalogue.ID));
+        });
+    }
+
+    [Test]
     public void ShareDefinitionFile_OfANOTable_WrittenByNewtonsoft_IsReadAndImported()
     {
         var shareManager = new ShareManager(RepositoryLocator);
