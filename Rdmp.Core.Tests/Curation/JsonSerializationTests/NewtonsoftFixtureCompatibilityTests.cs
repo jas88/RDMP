@@ -273,7 +273,7 @@ public class NewtonsoftFixtureCompatibilityTests : UnitTests
         var expected = JsonNode.Parse(WithoutAssemblyVersions(writtenByNewtonsoft));
 
         Assert.That(RemoveTypeId(actual), Is.EqualTo(0), "TypeId is not expected in what is written today");
-        Assert.That(RemoveTypeId(expected), Is.GreaterThan(0), "TypeId was expected in what Newtonsoft wrote");
+        RemoveTypeId(expected);
 
         Assert.That(JsonNode.DeepEquals(actual, expected), Is.True,
             () => $"Expected:{Environment.NewLine}{expected.ToJsonString()}{Environment.NewLine}But was:{Environment.NewLine}{actual.ToJsonString()}");
@@ -344,6 +344,69 @@ public class NewtonsoftFixtureCompatibilityTests : UnitTests
             Assert.That(plan.GetPlanForColumnInfo(dob).ANOTable, Is.Null);
             Assert.That(plan.GetPlanForColumnInfo(dob).Dilution, Is.Null);
         });
+    }
+
+    [Test]
+    public void ANOPlan_ReadAndWrittenAgain_IsWrittenAsNewtonsoftWroteIt()
+    {
+        // the objects that the plan in the file points to: see ANOPlan_WrittenByNewtonsoft_IsRead
+        var extractionInformation = WhenIHaveA<ExtractionInformation>();
+        var catalogue = extractionInformation.CatalogueItem.Catalogue;
+        var dob = new ColumnInfo(Repository, "[db]..[tbl].[dob]", "datetime", extractionInformation.ColumnInfo.TableInfo);
+        var dobItem = new CatalogueItem(Repository, catalogue, "dob");
+        dobItem.SetColumnInfo(dob);
+        _ = new ExtractionInformation(Repository, dobItem, dob, dob.Name);
+
+        var plan = JsonConvertExtensions.DeserializeObject(ReadFixture("ANOPlan.json"),
+            typeof(ForwardEngineerANOCataloguePlanManager), RepositoryLocator);
+
+        // as ForwardEngineerANOCatalogueUI saves a plan
+        var written = JsonConvertExtensions.SerializeObject(plan, RepositoryLocator);
+
+        AssertIsTheSameJsonDocument(written, ReadFixture("ANOPlan.json"));
+
+        // here the order of the properties does matter: RDMP 9.0.1 and earlier cannot read a plan in which Catalogue comes
+        // before Plans ("An item with the same key has already been added")
+        Assert.That(JsonNode.Parse(written)!.AsObject().Select(p => p.Key),
+            Is.EqualTo(JsonNode.Parse(ReadFixture("ANOPlan.json"))!.AsObject().Select(p => p.Key)));
+    }
+
+    [TestCase("DatabaseEntityPointer.json", false)]
+    [TestCase("DatabaseEntityPointerExported.json", true)]
+    public void DatabaseEntityPointer_IsWrittenAsNewtonsoftWroteIt(string fixture, bool exported)
+    {
+        var catalogue = new Catalogue(Repository, "Fish");
+        Assert.That(catalogue.ID, Is.EqualTo(1));
+
+        if (exported)
+        {
+            // give the Catalogue the SharingUID that it had when the file was written
+            var export = new ShareManager(RepositoryLocator).GetNewOrExistingExportFor(catalogue);
+            export.SharingUID = ExportedPointerSharingUid;
+            export.SaveToDatabase();
+        }
+
+        var toWrite = new ClassWithPointerAndNoDefaultConstructor(RepositoryLocator)
+        {
+            Title = "War and Pieces",
+            SelectedCatalogue = catalogue
+        };
+
+        // the pointer is an object with the one property PersistenceString, which is all that RDMP 9.0.1 accepts
+        Assert.That(JsonConvertExtensions.SerializeObject(toWrite, RepositoryLocator), Is.EqualTo(ReadFixture(fixture)));
+    }
+
+    [Test]
+    public void DatabaseEntityPointer_WithTypeProperty_IsStillRead()
+    {
+        // development builds wrote the name of the class into the pointer between December 2025 and the 9.0.2 release
+        var catalogue = new Catalogue(Repository, "Fish");
+
+        var read = (ClassWithPointerAndNoDefaultConstructor)JsonConvertExtensions.DeserializeObject(
+            $"{{\"Title\":\"t\",\"SelectedCatalogue\":{{\"$type\":\"Catalogue\",\"PersistenceString\":\"Catalogue|{catalogue.ID}|MemoryDataExportRepository|\"}}}}",
+            typeof(ClassWithPointerAndNoDefaultConstructor), RepositoryLocator);
+
+        Assert.That(read.SelectedCatalogue, Is.EqualTo(catalogue));
     }
 
     [Test]

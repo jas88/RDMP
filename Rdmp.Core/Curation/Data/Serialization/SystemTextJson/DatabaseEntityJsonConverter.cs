@@ -49,9 +49,8 @@ public class DatabaseEntityJsonConverter : JsonConverter<IMapsDirectlyToDatabase
             return;
         }
 
+        // PersistenceString has to be the only property: RDMP 9.0.1 and earlier reject a pointer that has any other
         writer.WriteStartObject();
-        // Write the actual concrete type name so we can deserialize interfaces/base classes correctly
-        writer.WriteString("$type", value.GetType().Name);
         writer.WriteString("PersistenceString", _shareManager.GetPersistenceString(value));
         writer.WriteEndObject();
     }
@@ -95,8 +94,8 @@ public class DatabaseEntityJsonConverter : JsonConverter<IMapsDirectlyToDatabase
             switch (propertyName)
             {
                 case "$type":
-                    // $type is written for compatibility but not needed for deserialization
-                    // since PersistenceString contains the full type information
+                    // development builds wrote the name of the class here between December 2025 and the 9.0.2 release.
+                    // It is not needed: PersistenceString says what the class is
                     reader.Skip();
                     break;
                 case "PersistenceString":
