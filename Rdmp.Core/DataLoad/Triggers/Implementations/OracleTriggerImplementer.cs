@@ -49,14 +49,15 @@ FOR EACH ROW
         using var con = _server.GetConnection();
         con.Open();
 
-        // RDMP used to create the trigger in the schema of the user logged in as. One left there would not be
-        // replaced by the statement above, and the table would have two triggers, both writing to the archive
-        foreach (var otherOwner in GetTriggerOwners(con).Where(o => !o.Equals(owner, StringComparison.Ordinal)))
-            ExecuteNonQuery($"DROP TRIGGER {Qualify(otherOwner, name)}", con);
-
         ExecuteNonQuery(sql, con);
 
         ThrowIfTriggerDidNotCompile(con, owner, name, sql);
+
+        // RDMP used to create the trigger in the schema of the user logged in as. One left there was not replaced by
+        // the statement above, and the table would have two triggers, both writing to the archive. It is only
+        // dropped now that the new trigger is known to compile, so that a failure does not take a working one away
+        foreach (var otherOwner in GetTriggerOwners(con).Where(o => !o.Equals(owner, StringComparison.Ordinal)))
+            ExecuteNonQuery($"DROP TRIGGER {Qualify(otherOwner, name)}", con);
 
         return creationSql;
     }

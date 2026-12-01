@@ -103,8 +103,11 @@ public class RemoteTableAttacher : RemoteAttacher
     private const string StartDateParameter = "@startDate";
     private const string EndDateParameter = "@endDate";
 
-    private static readonly Regex DateParameters = new($@"({StartDateParameter}|{EndDateParameter})\b",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    // String literals, quoted identifiers and comments are matched first so that a date parameter is only found
+    // (in the group) where it is a parameter, not where its name is part of some text
+    private static readonly Regex DateParameters = new(
+        $@"'(?:[^']|'')*'|""(?:[^""]|"""")*""|--[^\r\n]*|/\*.*?\*/|(?<parameter>{StartDateParameter}|{EndDateParameter})\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
     private DiscoveredDatabase _remoteDatabase;
 
@@ -507,12 +510,14 @@ public class RemoteTableAttacher : RemoteAttacher
 
     /// <summary>
     /// Returns <paramref name="sql"/> with the date parameters, which RemoteSelectSQL always writes as @startDate and
-    /// @endDate, written the way the DBMS writes a parameter instead (Oracle: :startDate and :endDate).
+    /// @endDate, written the way the DBMS writes a parameter instead (Oracle: :startDate and :endDate).  Text in
+    /// string literals, quoted identifiers and comments is left as it is.
     /// </summary>
     internal static string UseParameterSymbol(string sql, char parameterSymbol) =>
         parameterSymbol == '@'
             ? sql
-            : DateParameters.Replace(sql, m => $"{parameterSymbol}{m.Value[1..]}");
+            : DateParameters.Replace(sql,
+                m => m.Groups["parameter"].Success ? $"{parameterSymbol}{m.Value[1..]}" : m.Value);
 
     private string GetScheduleParameterDeclarations(IDataLoadJob job, out bool scheduleMismatch)
     {

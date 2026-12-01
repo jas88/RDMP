@@ -251,6 +251,11 @@ public class RemoteAttacherTests
     [TestCase(DatabaseType.PostgreSql, "SELECT * FROM t WHERE d >= @startDate AND d <= @endDate",
         "SELECT * FROM t WHERE d >= @startDate AND d <= @endDate")]
     [TestCase(DatabaseType.MicrosoftSQLServer, "SELECT * FROM t WHERE d >= @startDate", "SELECT * FROM t WHERE d >= @startDate")]
+    [TestCase(DatabaseType.Oracle, "SELECT '@startDate', 'it''s @endDate' FROM t WHERE d >= @startDate",
+        "SELECT '@startDate', 'it''s @endDate' FROM t WHERE d >= :startDate")]
+    [TestCase(DatabaseType.Oracle, "SELECT \"@startDate\" FROM t WHERE d <= @endDate", "SELECT \"@startDate\" FROM t WHERE d <= :endDate")]
+    [TestCase(DatabaseType.Oracle, "SELECT * FROM t -- from @startDate\nWHERE d >= @startDate /* to\n@endDate */ AND d <= @endDate",
+        "SELECT * FROM t -- from @startDate\nWHERE d >= :startDate /* to\n@endDate */ AND d <= :endDate")]
     public void UseParameterSymbol_WritesDateParametersForTheDbms(DatabaseType type, string sql, string expected)
     {
         Assert.That(RemoteTableAttacher.UseParameterSymbol(sql, Syntax(type).ParameterSymbol), Is.EqualTo(expected));
