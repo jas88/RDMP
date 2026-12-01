@@ -49,7 +49,7 @@
 
 #### DictionaryAsArrayConverter Tests (5 tests)
 - ✅ `DictionaryAsArrayConverter_SerializeEmptyDictionary_ReturnsEmptyArray`
-- ✅ `DictionaryAsArrayConverter_SerializeDictionary_CreatesArrayOfPairs`
+- ✅ `DictionaryAsArrayConverter_SerializeDictionary_CreatesArrayOfKeyAndValueObjects`
 - ✅ `DictionaryAsArrayConverter_RoundTrip_MaintainsDictionaryContent`
 - ✅ `DictionaryAsArrayConverter_ComplexKeys_Success` - RelationshipAttribute keys
 - ✅ `DictionaryAsArrayConverter_NullDictionary_ReturnsNull`

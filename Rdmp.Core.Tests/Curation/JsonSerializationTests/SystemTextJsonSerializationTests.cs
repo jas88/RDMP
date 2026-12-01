@@ -191,7 +191,7 @@ public class SystemTextJsonSerializationTests : DatabaseTests
     }
 
     [Test]
-    public void DictionaryAsArrayConverter_SerializeDictionary_CreatesArrayOfPairs()
+    public void DictionaryAsArrayConverter_SerializeDictionary_CreatesArrayOfKeyAndValueObjects()
     {
         // Arrange
         var dict = new Dictionary<string, int>
@@ -204,10 +204,7 @@ public class SystemTextJsonSerializationTests : DatabaseTests
         var json = SystemTextJsonExtensions.SerializeObject(dict, RepositoryLocator);
 
         // Assert
-        Assert.That(json, Does.Contain("one"));
-        Assert.That(json, Does.Contain("two"));
-        Assert.That(json, Does.Contain("1"));
-        Assert.That(json, Does.Contain("2"));
+        Assert.That(json, Is.EqualTo("[{\"Key\":\"one\",\"Value\":1},{\"Key\":\"two\",\"Value\":2}]"));
     }
 
     [Test]

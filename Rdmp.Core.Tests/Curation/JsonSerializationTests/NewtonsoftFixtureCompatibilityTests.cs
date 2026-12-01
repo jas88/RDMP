@@ -8,6 +8,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Rdmp.Core.Curation.ANOEngineering;
 using Rdmp.Core.Curation.Data;
@@ -28,11 +30,11 @@ namespace Rdmp.Core.Tests.Curation.JsonSerializationTests;
 /// <para>Provenance of the files in the NewtonsoftFixtures directory: they were not written by hand.  They were generated from
 /// commit 9120ac3df, the last commit before JsonConvertExtensions was moved to System.Text.Json, built with Newtonsoft.Json
 /// 13.0.4.  A test added to that tree for the purpose (it is not kept) made the objects in the in memory repository and wrote
-/// them with the code of that commit: JsonConvertExtensions.SerializeObject (TypeNameHandling.None, the Newtonsoft
-/// DatabaseEntityJsonConverter and DictionaryAsArrayResolver) for everything except DatabaseEntityPointer.json and
-/// DatabaseEntityNullPointer.json, which were written as the test JsonSerializationTests of the time wrote them, with
-/// JsonConvert.SerializeObject and the Newtonsoft DatabaseEntityJsonConverter and PickAnyConstructorJsonConverter.  The .sd
-/// files are the output of Gatherer.GatherDependencies(...).ToShareDefinitionWithChildren(...), which is what
+/// them with the code of that commit: JsonConvertExtensions.SerializeObject, which then called Newtonsoft with its own
+/// converter for database objects, a contract resolver that wrote every dictionary as an array and no type names.  The
+/// exceptions are DatabaseEntityPointer.json and DatabaseEntityNullPointer.json, which were written as the Newtonsoft test of
+/// the time wrote them, by Newtonsoft directly with the converter for database objects and the one that picks a constructor.
+/// The .sd files are the output of Gatherer.GatherDependencies(...).ToShareDefinitionWithChildren(...), which is what
 /// ExecuteCommandExportObjectsToFile writes.  The files are checked in exactly as they were written.</para>
 ///
 /// <para>The files that hold pointers to objects (ANOPlan.json and the DatabaseEntityPointer files) name those objects by ID, so
@@ -187,6 +189,79 @@ public class NewtonsoftFixtureCompatibilityTests : UnitTests
             RepositoryLocator);
 
         Assert.That(dictionary, Is.Empty);
+    }
+
+    [Test]
+    public void DictionaryWithObjectKeys_IsWrittenAsNewtonsoftWroteIt()
+    {
+        // the dictionary that RelationshipDictionary.json was written from
+        var dictionary = new Dictionary<RelationshipAttribute, Guid>
+        {
+            {
+                new RelationshipAttribute(typeof(Catalogue), RelationshipType.SharedObject, "Catalogue_ID"),
+                new Guid("11111111-2222-3333-4444-555555555555")
+            },
+            {
+                new RelationshipAttribute(typeof(ExternalDatabaseServer), RelationshipType.LocalReference, "Server_ID")
+                    { ValueGetter = "GetServer" },
+                Guid.Empty
+            }
+        };
+
+        AssertIsTheSameJsonDocument(JsonConvertExtensions.SerializeObject(dictionary, RepositoryLocator),
+            ReadFixture("RelationshipDictionary.json"));
+    }
+
+    [TestCase("Catalogue.sd")]
+    [TestCase("ANOTable.sd")]
+    public void ShareDefinitionFile_ReadAndWrittenAgain_IsWrittenAsNewtonsoftWroteIt(string fixture)
+    {
+        var definitions = new ShareManager(RepositoryLocator).GetShareDefinitionList(ReadFixture(fixture));
+
+        // as ExecuteCommandExportObjectsToFile writes a .sd file
+        AssertIsTheSameJsonDocument(JsonConvertExtensions.SerializeObject(definitions, RepositoryLocator),
+            ReadFixture(fixture));
+    }
+
+    /// <summary>
+    /// Asserts that <paramref name="written"/> is the JSON document that Newtonsoft wrote: the same objects, arrays (in the
+    /// same order) and values.  Three things are allowed to differ, none of which a reader of the file can see:
+    /// <list type="bullet">
+    /// <item>the order of the properties of an object, and how characters in strings are escaped</item>
+    /// <item>the version in an assembly qualified type name, which is the version of the Rdmp.Core that wrote the file</item>
+    /// <item>the TypeId that Newtonsoft wrote for a <see cref="RelationshipAttribute"/>: it is a property of every
+    /// Attribute, cannot be set and is no longer written</item>
+    /// </list>
+    /// </summary>
+    private static void AssertIsTheSameJsonDocument(string written, string writtenByNewtonsoft)
+    {
+        var actual = JsonNode.Parse(WithoutAssemblyVersions(written));
+        var expected = JsonNode.Parse(WithoutAssemblyVersions(writtenByNewtonsoft));
+
+        Assert.That(RemoveTypeId(actual), Is.EqualTo(0), "TypeId is not expected in what is written today");
+        Assert.That(RemoveTypeId(expected), Is.GreaterThan(0), "TypeId was expected in what Newtonsoft wrote");
+
+        Assert.That(JsonNode.DeepEquals(actual, expected), Is.True,
+            () => $"Expected:{Environment.NewLine}{expected.ToJsonString()}{Environment.NewLine}But was:{Environment.NewLine}{actual.ToJsonString()}");
+    }
+
+    private static string WithoutAssemblyVersions(string json) =>
+        Regex.Replace(json, @"Version=\d+(\.\d+)*", "Version=x");
+
+    /// <summary>
+    /// Removes every property called TypeId under <paramref name="node"/> and returns how many there were
+    /// </summary>
+    private static int RemoveTypeId(JsonNode node)
+    {
+        switch (node)
+        {
+            case JsonObject o:
+                return (o.Remove("TypeId") ? 1 : 0) + o.Select(p => p.Value).ToArray().Sum(RemoveTypeId);
+            case JsonArray a:
+                return a.Sum(RemoveTypeId);
+            default:
+                return 0;
+        }
     }
 
     [Test]
