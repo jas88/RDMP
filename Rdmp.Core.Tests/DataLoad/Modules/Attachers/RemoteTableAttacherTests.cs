@@ -139,9 +139,10 @@ internal class RemoteTableAttacherTests : DatabaseTests
     {
         var syntax = db.Server.GetQuerySyntaxHelper();
 
-        //the table to get data from
+        //the table to get data from, qualified because the SQL is run as written and not every DBMS has a default
+        //database to look for an unqualified table in (Oracle looks in the schema of the user logged in as)
         attacher.RemoteSelectSQL =
-            $"SELECT * FROM table1 WHERE {syntax.EnsureWrapped("DateCol")} >= @startDate AND {syntax.EnsureWrapped("DateCol")} <= @endDate";
+            $"SELECT * FROM {db.ExpectTable("table1").GetFullyQualifiedName()} WHERE {syntax.EnsureWrapped("DateCol")} >= @startDate AND {syntax.EnsureWrapped("DateCol")} <= @endDate";
         attacher.RAWTableName = "table2";
 
         attacher.Check(ThrowImmediatelyCheckNotifier.Quiet);

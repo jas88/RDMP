@@ -97,9 +97,14 @@ False - Trigger an error reporting the missing table(s)
                 continue;
             }
 
+            // Qualified with the database, because not every connection has a default one: Oracle's is the user
+            // logged in as, so an unqualified table name there is looked for in that user's own schema
+            var remoteTable = dbFrom.ExpectTable(table);
+            var remoteTableSql = remoteTable.GetFullyQualifiedName();
+
             var dateColumn = HistoricalFetchDuration == AttacherHistoricalDurations.AllTime
                 ? RemoteTableDateColumn
-                : GetColumnSql(dbFrom.ExpectTable(table), RemoteTableDateColumn);
+                : GetColumnSql(remoteTable, RemoteTableDateColumn);
 
             string sql;
             if (LoadRawColumnsOnly)
@@ -108,11 +113,11 @@ False - Trigger an error reporting the missing table(s)
                     ? tableInfo.GetColumnsAtStage(LoadStage.AdjustRaw)
                     : tableInfo.ColumnInfos;
                 sql =
-                    $"SELECT {string.Join(",", rawColumns.Select(c => syntaxFrom.EnsureWrapped(c.GetRuntimeName(LoadStage.AdjustRaw))))} FROM {syntaxFrom.EnsureWrapped(table)} {SqlHistoricalDataFilter(job.LoadMetadata, dbFrom.Server.DatabaseType, dateColumn)}";
+                    $"SELECT {string.Join(",", rawColumns.Select(c => syntaxFrom.EnsureWrapped(c.GetRuntimeName(LoadStage.AdjustRaw))))} FROM {remoteTableSql} {SqlHistoricalDataFilter(job.LoadMetadata, dbFrom.Server.DatabaseType, dateColumn)}";
             }
             else
             {
-                sql = $"SELECT * FROM {syntaxFrom.EnsureWrapped(table)} {SqlHistoricalDataFilter(job.LoadMetadata,RemoteSource.DatabaseType, dateColumn)}";
+                sql = $"SELECT * FROM {remoteTableSql} {SqlHistoricalDataFilter(job.LoadMetadata,RemoteSource.DatabaseType, dateColumn)}";
             }
             job.OnNotify(this, new NotifyEventArgs(ProgressEventType.Information,
                 $"About to execute SQL:{Environment.NewLine}{sql}"));

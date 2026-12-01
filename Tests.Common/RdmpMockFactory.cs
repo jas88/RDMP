@@ -57,7 +57,13 @@ public class RdmpMockFactory
     {
         var lmd = Substitute.For<ILoadMetadata>();
         var cata = Substitute.For<ICatalogue>();
-        var server = tableInfo.Discover(DataAccessContext.DataLoad).Database.Server;
+        var database = tableInfo.Discover(DataAccessContext.DataLoad).Database;
+
+        // LoadMetadata.GetDistinctLiveDatabaseServer returns a server whose current database is the live one.
+        // DiscoveredDatabase.Server only knows that database when the connection string can name it, which an
+        // Oracle one cannot (the database is a user), so tell a copy of the server explicitly.
+        var server = new DiscoveredServer(database.Server.Builder);
+        server.ChangeDatabase(database.GetRuntimeName());
         lmd.GetDistinctLiveDatabaseServer().Returns(server);
         lmd.GetAllCatalogues().Returns(new[] { cata });
         lmd.GetDistinctLoggingTask().Returns(TestLoggingTask);

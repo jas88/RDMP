@@ -251,7 +251,9 @@ public class RemoteDatabaseAttacherTests : DatabaseTests
             var ex = Assert.Throws<PipelineCrashedException>(() =>
                    attacher.Attach(job, new GracefulCancellationToken()));
 
-            Assert.That(ex.InnerException.InnerException.InnerException.Message.Contains("MyMissingCol"), Is.EqualTo(true));
+            // the DBMS names the column as the query did, which for Oracle is in upper case
+            Assert.That(ex.InnerException.InnerException.InnerException.Message,
+                Does.Contain(db.Server.GetQuerySyntaxHelper().GetRuntimeName("MyMissingCol")));
             return;
         }
 

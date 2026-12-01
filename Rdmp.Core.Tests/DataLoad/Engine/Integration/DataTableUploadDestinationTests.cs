@@ -1199,18 +1199,16 @@ ALTER TABLE DroppedColumnsTable add color varchar(1)
 
         if (dbType == DatabaseType.Oracle)
         {
-            // Oracle doesn't have native boolean support, so it will be stored as a string type
-            // Even when we request boolean type, Oracle translates this to a string (char/varchar)
-            var columnType = tbl.DiscoverColumn("hb_extract").DataType.GetCSharpDataType();
-            Assert.That(columnType, Is.EqualTo(typeof(string)),
-                $"Expected string type for Oracle boolean column but got {columnType}");
+            // Oracle has no boolean column type: FAnsi creates a bool column as number(1) and reads that type
+            // back as bool (before FAnsi 3.1.0 it was varchar2(5), read back as string)
+            Assert.That(tbl.DiscoverColumn("hb_extract").DataType.GetCSharpDataType(), Is.EqualTo(typeof(bool)));
 
+            // the values are stored, and so come back, as the numbers 1 and 0
             var dt2 = tbl.GetDataTable();
-            var values = dt2.Rows.Cast<DataRow>().Select(r => r[0]).ToArray();
+            var values = dt2.Rows.Cast<DataRow>().Select(static r => Convert.ToBoolean(r[0])).ToArray();
 
-            // Oracle stores the original string values "T" and "F"
-            Assert.That(values, Does.Contain("T"));
-            Assert.That(values, Does.Contain("F"));
+            Assert.That(values, Does.Contain(true));
+            Assert.That(values, Does.Contain(false));
         }
         else
         {

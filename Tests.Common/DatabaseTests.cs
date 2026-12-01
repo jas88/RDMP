@@ -919,7 +919,8 @@ delete from {1}..Project
         }
 
         // Pooled sessions keep the rights they had when they logged in or selected the database (MySQL re-reads
-        // database level grants only on USE, SQL Server role membership is fixed at login), so discard them
+        // database level grants only on USE, SQL Server role membership is fixed at login), so discard them.
+        // Oracle and PostgreSQL apply rights on objects to sessions which are already open.
         switch (dbType)
         {
             case DatabaseType.MicrosoftSQLServer:
@@ -995,6 +996,46 @@ GRANT CREATE ON SCHEMA public TO ""{username}"";"
                     : $@"
 REVOKE CREATE ON SCHEMA public FROM ""{username}"";";
                 return sql;
+            }
+            case DatabaseType.Oracle:
+            {
+                // An Oracle 'database' is another user's schema, and Oracle (before 23ai) has no grant covering a
+                // schema: rights on its tables are granted object by object, or for every schema on the server at
+                // once (SELECT ANY TABLE etc). Grant on each table and view the schema holds at this moment, which
+                // is as close as Oracle gets to the per database rights of the other DBMS. Anything created later
+                // is not covered until this runs again.
+                if (ddl)
+                    throw new NotSupportedException(
+                        "Low privilege user setup cannot grant CreateAndDropTables on Oracle: creating tables in another user's schema needs CREATE ANY TABLE and DROP ANY TABLE, which apply to every schema on the server");
+
+                var rights = new List<string>();
+                if (reader) rights.Add("SELECT");
+                if (writer) rights.Add("INSERT, UPDATE, DELETE");
+
+                var grant = rights.Count > 0
+                    ? $"EXECUTE IMMEDIATE 'GRANT {string.Join(", ", rights)} ON ' || o.name || ' TO {username}';"
+                    : "NULL;";
+
+                // One anonymous PL/SQL block, because Oracle takes a single statement per command. REVOKE fails with
+                // ORA-01927 when the user holds no rights on the object, which is the usual case and is ignored.
+                return $@"BEGIN
+  FOR o IN (SELECT '""' || owner || '"".""' || table_name || '""' AS name
+              FROM all_tables WHERE owner = '{dbName}' AND dropped = 'NO'
+            UNION ALL
+            SELECT '""' || owner || '"".""' || view_name || '""'
+              FROM all_views WHERE owner = '{dbName}')
+  LOOP
+    BEGIN
+      EXECUTE IMMEDIATE 'REVOKE ALL ON ' || o.name || ' FROM {username}';
+    EXCEPTION
+      WHEN OTHERS THEN
+        IF SQLCODE != -1927 THEN
+          RAISE;
+        END IF;
+    END;
+    {grant}
+  END LOOP;
+END;";
             }
             default:
                 throw new NotSupportedException(
