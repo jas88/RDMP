@@ -81,13 +81,14 @@ FOR EACH ROW
                 return;
             }
 
+            // set after every drop, so that the triggers already dropped are still reported if a later drop fails
+            var dropped = new List<string>();
             foreach (var owner in owners)
             {
                 ExecuteNonQuery($"DROP TRIGGER {Qualify(owner, name)}", con);
-                thingsThatWorkedDroppingTrigger += $"Dropped trigger {Qualify(owner, name)}{Environment.NewLine}";
+                dropped.Add($"Dropped trigger {Qualify(owner, name)}");
+                thingsThatWorkedDroppingTrigger = string.Join(Environment.NewLine, dropped);
             }
-
-            thingsThatWorkedDroppingTrigger = thingsThatWorkedDroppingTrigger.TrimEnd();
         }
         catch (Exception exception)
         {
