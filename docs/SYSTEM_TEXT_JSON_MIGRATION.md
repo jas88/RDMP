@@ -32,7 +32,7 @@ directions against a 9.0.1 build:
 - Enums are numbers
 
 Known differences that do not affect a reader: the order of the other properties, how characters in strings are escaped
-(System.Text.Json writes `"` where Newtonsoft wrote `\"`), and the `TypeId` property of an attribute, which
+(System.Text.Json writes `\u0022`, `\u0026` and `\u00E9` where Newtonsoft wrote `\"`, `&` and `é`), and the `TypeId` property of an attribute, which
 Newtonsoft wrote and nothing read.
 
 One difference in what is read: a value declared as `object` that holds a date (such as a date in

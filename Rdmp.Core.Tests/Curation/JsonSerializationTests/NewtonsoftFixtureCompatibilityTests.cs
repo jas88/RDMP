@@ -50,7 +50,7 @@ public class NewtonsoftFixtureCompatibilityTests : UnitTests
     /// </summary>
     private const string ExportedPointerSharingUid = "1a4530a9-d63c-4ccb-a7ac-27d6139015bd";
 
-    private static string ReadFixture(string name) => File.ReadAllText(Path.Combine(
+    private static string ReadFixture(string name) => File.ReadAllText(Path.Join(
         TestContext.CurrentContext.TestDirectory, "Curation", "JsonSerializationTests", "NewtonsoftFixtures", name));
 
     [Test]
@@ -81,8 +81,8 @@ public class NewtonsoftFixtureCompatibilityTests : UnitTests
             Assert.That(catalogue.Properties["DatasetStartDate"], Is.EqualTo("2001-02-03T04:05:06"));
 
             // properties that were null are still there
-            Assert.That(catalogue.Properties.ContainsKey("Ticket"));
-            Assert.That(catalogue.Properties["Ticket"], Is.Null);
+            Assert.That(catalogue.Properties.TryGetValue("Ticket", out var ticket));
+            Assert.That(ticket, Is.Null);
         });
 
         var chi = definitions[1];
