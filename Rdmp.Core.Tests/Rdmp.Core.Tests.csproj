@@ -94,6 +94,10 @@
         </Compile>
     </ItemGroup>
     <ItemGroup>
+        <!-- JSON written by Newtonsoft.Json 13.0.4 before the move to System.Text.Json: see NewtonsoftFixtureCompatibilityTests -->
+        <None Update="Curation\JsonSerializationTests\NewtonsoftFixtures\*">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
         <None Update="DataLoad\Engine\Resources\kvpTestFilePK.csv">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
